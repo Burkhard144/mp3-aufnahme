@@ -403,7 +403,7 @@ function setHtml(){const busy=ST.rec!=='idle';return `<h3>Einstellungen</h3>
   <div class="srow"><div class="sr"><div><span class="lbl">Bei Stille automatisch stoppen</span><p class="cap">Praktisch, wenn das Video zu Ende ist. Die Stille am Schluss wird abgeschnitten.</p></div><button class="sw${CFG.auto?' on':''}" role="switch" aria-checked="${CFG.auto}" data-act="auto" aria-label="Bei Stille automatisch stoppen"><i></i></button></div>${CFG.auto?seg('as',[5,10,30],CFG.autoSec,v=>v+' s'):''}</div>
   <div class="srow"><span class="lbl">Design</span>${seg('tm',['auto','light','dark'],THEME,v=>({auto:'Automatisch',light:'<svg><use href="#i-sun"/></svg>Hell',dark:'<svg><use href="#i-moon"/></svg>Dunkel'})[v])}<p class="cap">${THEME==='auto'?'Folgt der Einstellung des Handys.':'Auch oben mit Sonne und Mond umschaltbar.'}</p></div>
   <div class="srow"><span class="lbl">Speicherort</span><p class="val">Musik › MP3-Aufnahmen</p></div>
-  <div class="srow info"><p>Aufgenommen wird nur der Medienton, also Videos, Musik und Spiele. Benachrichtigungen, Klingeltöne und das Mikrofon bleiben außen vor.</p><p>Manche Apps mit Kopierschutz (z. B. Netflix) sperren die Aufnahme. Dann bleibt der Pegel bei null und die App zeigt einen Hinweis.</p>${B.native?`<p>Version ${esc((()=>{try{return App.version()}catch(e){return''}})())}</p>`:''}</div>
+  <div class="srow info"><p>Aufgenommen wird nur der Medienton, also Videos, Musik und Spiele. Benachrichtigungen, Klingeltöne und das Mikrofon bleiben außen vor.</p><p>Manche Apps sperren die Aufnahme (z. B. Netflix). Dann bleibt der Pegel bei null und die App zeigt einen Hinweis. Oft hilft es, das Video stattdessen im Browser abzuspielen.</p>${B.native?`<p>Version ${esc((()=>{try{return App.version()}catch(e){return''}})())}</p>`:''}</div>
   <button class="btn wide" data-act="close">Fertig</button>`}
 const explainHtml=`<h3>Bevor es losgeht</h3><p>Android stellt dir gleich ein paar kurze Fragen:</p>
   <div class="step"><b>„Audio aufnehmen?“</b><span>Nur beim ersten Mal. „Bei Nutzung der App“ wählen. Android verlangt das für den Innenton. Das Mikrofon benutzt die App trotzdem nie.</span></div>
@@ -480,14 +480,14 @@ let lastPoll=0,pL=0,pR=0;
 function apply(p){
   const prev=ST.rec;ST=p;
   if(p.rec!==prev){if(p.rec==='idle'||prev==='idle'||p.rec==='wait')hist.length=0;renderRec()}
-  if(p.msgs&&p.msgs.length)toast(p.msgs[p.msgs.length-1]);
+  if(p.msgs&&p.msgs.length){toast(p.msgs[p.msgs.length-1]);renderRec()}
   if(p.ver!==VER){VER=p.ver;loadList()}
   pL=Math.max(p.l||0,pL*.8);pR=Math.max(p.r||0,pR*.8);
   if(p.rec==='rec'){hist.push(Math.max(p.l||0,p.r||0));if(hist.length>500)hist.shift()}
   if(p.rec==='rec'||p.rec==='pau'){$('time').textContent=hms(p.el,true);$('sz').textContent=mbStr(p.bytes)}
   $('mL').style.width=(100-pL*100)+'%';$('mR').style.width=(100-pR*100)+'%';
   let w=null;
-  if(p.rec==='wait'&&p.waitT>30)w=['Noch kein Ton','Läuft das Video schon? Manche Apps mit Kopierschutz (z. B. Netflix) lassen keine Aufnahme zu.'];
+  if(p.rec==='wait'&&p.waitT>30)w=['Noch kein Ton','Läuft das Video schon? Manche Apps sperren die Aufnahme (z. B. Netflix). Dann hilft es oft, das Video im Browser abzuspielen.'];
   else if(p.rec==='rec'&&!CFG.auto&&p.quiet>=15)w=['Gerade kein Ton','Ist das Video pausiert? Die Aufnahme läuft weiter, bis du sie stoppst.'];
   $('warn').hidden=!w;if(w){$('wT').textContent=w[0];$('wX').textContent=w[1]}
   $('tileS').textContent=p.rec==='idle'?'Aus':p.rec==='wait'?'Wartet auf Ton':(p.rec==='pau'?'Pause ':'')+hms(p.el,true);

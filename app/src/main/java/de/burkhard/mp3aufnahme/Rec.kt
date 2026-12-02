@@ -22,13 +22,21 @@ object Rec {
     /** stop | auto | cancel | discard | projection – vom Aufnahme-Faden ausgewertet */
     @Volatile var stopReq: String? = null
 
-    private val msgs = ConcurrentLinkedQueue<String>()
+    private val msgs = ConcurrentLinkedQueue<Pair<Long, String>>()
 
-    fun msg(s: String) { msgs.add(s) }
+    fun msg(s: String) {
+        msgs.add(System.currentTimeMillis() to s)
+        while (msgs.size > 20) msgs.poll()
+    }
 
+    /** Nur frische Meldungen – alte (z. B. während die App zu war) werden nicht mehr angezeigt */
     fun takeMsgs(): List<String> {
         val l = ArrayList<String>()
-        while (true) l.add(msgs.poll() ?: break)
+        val now = System.currentTimeMillis()
+        while (true) {
+            val m = msgs.poll() ?: break
+            if (now - m.first < 15_000) l.add(m.second)
+        }
         return l
     }
 
