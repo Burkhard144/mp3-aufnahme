@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MP3-Aufnahme Vorschau</title>
+<style>
+/* VOICE everyday tool, calm studio feel
+   IDEA a smoked-glass pocket recorder: one red REC sphere, live waveform like running tape
+   PICTURE the recorder card: big timer, scrolling waveform, L/R LED meters, glass record sphere
+   COLOUR graphite night / frosted warm day; record red, cool cyan for sound, plain ink
+   TYPE system sans (Roboto/MiSans on the phone), light timer, bold titles
+   LAYOUT one column up to 480px: app bar, recorder, recordings, how-to; same on phone and laptop */
+:root{color-scheme:light dark;
+--bg:light-dark(#dde8f4,#0f1013);--ink:light-dark(#13233a,#f2f1ef);--mute:light-dark(#56687f,#a5a8af);
+--red:#ff3346;--redt:light-dark(#c9192c,#ff6070);--cy:light-dark(#2f86e6,#45d4ea);
+--g1:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.09));--g2:light-dark(rgba(255,255,255,.3),rgba(255,255,255,.025));
+--edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.15));--shine:light-dark(#fff,rgba(255,255,255,.3));
+--shadow:light-dark(rgba(18,40,75,.2),rgba(0,0,0,.6));--line:light-dark(rgba(19,35,58,.09),rgba(255,255,255,.08));
+--well:light-dark(rgba(255,255,255,.5),rgba(0,0,0,.28));--sheet:light-dark(rgba(242,247,253,.95),rgba(30,31,36,.94));
+--off:light-dark(rgba(212,225,240,.94),rgba(24,25,29,.9));
+--a1:light-dark(rgba(166,205,247,.95),rgba(255,51,70,.25));--a2:light-dark(rgba(185,211,240,.95),rgba(40,190,220,.17));--a3:light-dark(rgba(243,197,142,.6),rgba(255,120,80,.09))}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}
+:root[data-mode=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+[hidden]{display:none!important}
+.aura{position:fixed;inset:0;pointer-events:none;background:radial-gradient(65vmax 65vmax at 0% 0%,var(--a1),transparent 70%),radial-gradient(55vmax 55vmax at 100% 38%,var(--a2),transparent 70%),radial-gradient(55vmax 55vmax at 25% 100%,var(--a3),transparent 70%)}
+.app{position:relative;max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 24px) max(16px,env(safe-area-inset-left,0px))}
+.glass{position:relative;background:linear-gradient(150deg,var(--g1),var(--g2));border:1px solid var(--edge);border-radius:26px;box-shadow:inset 0 1px 0 var(--shine),0 16px 34px -22px var(--shadow);-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(180deg,rgba(255,255,255,.14),transparent 38%);pointer-events:none}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.bar{display:flex;align-items:center;gap:10px;padding:4px 2px 16px}
+.logo{flex:none;width:36px;height:36px;border-radius:12px;display:grid;place-items:center}
+.logo svg{width:22px;height:22px}
+.thm{position:relative;flex:none;width:70px;height:40px;padding:0 9px;border-radius:99px;display:flex;align-items:center;justify-content:space-between;border:1px solid var(--edge);background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--shine)}
+.thm::before{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:light-dark(#fff,rgba(255,255,255,.16));box-shadow:0 3px 8px -2px var(--shadow),inset 0 1px 0 var(--shine);transition:transform .25s}
+.thm.dk::before{transform:translateX(30px)}
+.thm svg{position:relative;width:18px;height:18px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.thm:not(.dk) .sun{stroke:#e8930c}
+.thm.dk .moon{stroke:#cfe0ff;fill:rgba(207,224,255,.25)}
+.seg svg{width:17px;height:17px;vertical-align:-3px;margin-right:4px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:380px){.logo{display:none}}
+h1{margin:0;flex:1;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1;letter-spacing:-.02em;font-weight:700}
+.ib{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--edge);background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--shine)}
+.rc{padding:18px 18px 16px}
+.row1{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:99px;background:var(--well);font-size:14px;font-weight:600}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.is-rec .pill i{background:var(--red);box-shadow:0 0 10px var(--red)}
+.is-pau .pill i,.is-wait .pill i{background:var(--cy)}
+.is-wait .pill i{animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{opacity:.25}}
+.is-wait .time{opacity:.4}
+.sz{font-size:14px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.time{font-size:clamp(52px,16vw,68px);font-weight:250;letter-spacing:-.03em;line-height:1.05;margin:14px 0 2px;font-variant-numeric:tabular-nums;text-align:center}
+.sub{text-align:center;color:var(--mute);font-size:14px;min-height:21px}
+.wv{position:relative;height:88px;margin:16px 0 10px;border-radius:18px;background:var(--well);box-shadow:inset 0 2px 8px var(--shadow)}
+.wv canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--cy)}
+.meters{display:grid;gap:6px}
+.m{display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:8px;font-size:13px;color:var(--mute);font-weight:600}
+.meter{position:relative;height:8px;border-radius:4px;overflow:hidden;background:linear-gradient(90deg,var(--cy),#5fe08a 58%,#ffd23f 80%,var(--red));-webkit-mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px);mask:repeating-linear-gradient(90deg,#000 0 5px,transparent 5px 7px)}
+.meter b{position:absolute;top:0;right:0;bottom:0;width:100%;background:var(--off)}
+.warn{margin-top:12px;padding:12px 14px;border-radius:16px;font-size:14px;line-height:1.45;background:color-mix(in srgb,var(--red) 14%,transparent);border:1px solid color-mix(in srgb,var(--red) 38%,transparent)}
+.warn b{display:block;color:var(--redt)}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;margin-top:18px}
+.side{justify-self:center;display:grid;justify-items:center;gap:4px;border:0;background:none;padding:0;visibility:hidden;opacity:0;transition:opacity .2s}
+.side span{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--edge);background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--shine),0 8px 18px -12px var(--shadow)}
+.side small{font-size:13px;color:var(--mute)}
+.is-rec .side,.is-pau .side{visibility:visible;opacity:1}
+.recwrap{position:relative;padding:9px;border-radius:50%;border:1px solid var(--edge);background:linear-gradient(150deg,var(--g1),var(--g2));box-shadow:inset 0 1px 0 var(--shine),0 14px 30px -16px var(--shadow)}
+.recwrap::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:2px solid var(--red);opacity:0;pointer-events:none}
+.is-rec .recwrap::after{animation:pulse 1.6s ease-out infinite}
+.is-pau .recwrap::after{opacity:.45}
+.is-wait .recwrap::after{opacity:.5;border-color:var(--cy)}
+@keyframes pulse{from{transform:scale(1);opacity:.75}to{transform:scale(1.32);opacity:0}}
+.rec{position:relative;display:grid;place-items:center;width:96px;height:96px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 118%,rgba(255,140,150,.9),transparent 52%),radial-gradient(circle at 36% 28%,#ff9ca5 0,#ff3346 38%,#c01229 72%,#760a17 100%);box-shadow:0 10px 24px -8px rgba(255,51,70,.65),inset 0 -6px 12px rgba(0,0,0,.25),inset 0 2px 2px rgba(255,255,255,.55)}
+.rec::before{content:"";position:absolute;left:19%;top:7%;width:62%;height:40%;border-radius:50%;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0))}
+.rec i{width:30px;height:30px;border-radius:8px;background:rgba(255,255,255,.95);box-shadow:0 2px 6px rgba(120,0,15,.4);transform:scale(0);transition:transform .2s}
+.is-rec .rec i,.is-pau .rec i,.is-wait .rec i{transform:scale(1)}
+.reclbl{text-align:center;font-weight:600;margin-top:10px}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:14px}
+.chip{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--edge);background:var(--well);font-size:14px;font-weight:600;white-space:nowrap}
+.lh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:26px 4px 2px}
+h2{margin:0;font-size:21px;letter-spacing:-.01em}
+.lh span,.note{font-size:14px;color:var(--mute);white-space:nowrap}
+.note{margin:0 4px 10px}
+#items{display:grid;gap:10px}
+.item{display:grid;grid-template-columns:48px minmax(0,1fr) 44px;align-items:center;gap:12px;padding:12px;border-radius:22px}
+.item.on{border-color:color-mix(in srgb,var(--cy) 60%,var(--edge))}
+.pl{width:48px;height:48px;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;background:radial-gradient(circle at 36% 28%,color-mix(in srgb,var(--cy) 35%,#fff) 0,var(--cy) 45%,color-mix(in srgb,var(--cy) 55%,#000) 100%);box-shadow:0 8px 16px -8px var(--cy),inset 0 2px 2px rgba(255,255,255,.5),inset 0 -4px 8px rgba(0,0,0,.2)}
+.nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mt{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.more{border:0;background:none;box-shadow:none}
+.prog{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;padding:0 4px}
+.pb{height:24px;display:flex;align-items:center;cursor:pointer}
+.pb::before{content:"";flex:1;height:5px;border-radius:3px;background:var(--line)}
+.pb{position:relative}
+.pb b{position:absolute;left:0;top:50%;height:5px;margin-top:-2.5px;border-radius:3px;background:var(--cy)}
+.empty{padding:22px;text-align:center;color:var(--mute)}
+.how{margin-top:26px;padding:18px}
+.how ol{margin:10px 0 0;padding-left:22px;display:grid;gap:8px}
+.cap{font-size:14px;color:var(--mute);margin:6px 0 0}
+.notif{margin-top:10px;padding:12px 14px;border-radius:20px;background:var(--sheet);border:1px solid var(--line);box-shadow:0 10px 24px -18px var(--shadow)}
+.nh{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.nh i{width:18px;height:18px;border-radius:6px;background:radial-gradient(circle at 36% 30%,#ff9ca5,#ff3346 55%,#a50f22)}
+.nt{font-weight:600;margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.nb{display:flex;gap:8px}
+.nb button{min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--line);font-weight:600;font-size:14px}
+.notif.off .nt{color:var(--mute);font-weight:400}
+.notif.off .nb button{opacity:.4;cursor:default}
+.tip{font-size:14px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.cc{margin-top:12px;padding:14px;border-radius:24px;background:light-dark(rgba(235,232,236,.85),rgba(12,12,16,.7));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{display:flex;align-items:center;gap:10px;min-height:64px;padding:10px 12px;border-radius:20px;border:0;text-align:left;background:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.1))}
+.tile i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--line)}
+.tile i b{width:14px;height:14px;border-radius:50%;background:var(--red)}
+.tile span{display:grid;line-height:1.25;font-size:14px;font-weight:600}
+.tile small{font-size:13px;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.dim{opacity:.55;cursor:default}
+.tile.dim i{color:var(--mute)}
+.tile.dim i svg{width:20px;height:20px}
+.tile.live{background:var(--red);color:#fff}
+.tile.live small{color:rgba(255,255,255,.85)}
+.tile.live i{background:rgba(255,255,255,.25)}
+.tile.live i b{background:#fff;border-radius:3px}
+.tile.wait{background:var(--cy);color:#fff}
+.tile.wait small{color:rgba(255,255,255,.88)}
+.tile.wait i{background:rgba(255,255,255,.25)}
+.tile.wait i b{background:#fff}
+.addt{margin-top:12px;width:100%}
+.pv{margin:20px 4px 0;font-size:13px;color:var(--mute);text-align:center}
+.pv button{border:0;background:none;color:var(--cy);font-weight:600;font-size:13px;padding:10px 6px;text-decoration:underline}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:5}
+.sheet{position:fixed;z-index:6;left:50%;bottom:0;transform:translateX(-50%);width:min(480px,100%);max-height:86vh;overflow:auto;padding:8px 18px calc(18px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 0 0;background:var(--sheet);border:1px solid var(--edge);border-bottom:0;-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px)}
+.handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h3,.dlg h3{margin:4px 0 6px;font-size:21px;line-height:1.2}
+.sheet h3.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet p{margin:6px 0}
+.srow{padding:14px 0;border-top:1px solid var(--line)}
+.srow:first-of-type{border-top:0}
+.lbl{font-weight:600;margin-bottom:8px;display:block}
+.sr{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.sr .lbl{margin:0}
+.sr+.seg{margin-top:12px}
+.val{font-weight:600;color:var(--mute)}
+.info p{font-size:14px;color:var(--mute)}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--line);gap:4px}
+.seg button{flex:1;min-height:42px;border:0;border-radius:11px;background:transparent;font-weight:600;font-size:15px;white-space:nowrap}
+.seg button.on{background:var(--sheet);box-shadow:0 2px 8px -3px var(--shadow),inset 0 1px 0 var(--shine)}
+.seg button:disabled{opacity:.45;cursor:default}
+.sw{flex:none;width:54px;height:32px;border-radius:99px;border:0;padding:3px;background:var(--line);display:flex}
+.sw i{width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
+.sw.on{background:var(--cy)}
+.sw.on i{transform:translateX(22px)}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:1px solid var(--edge);background:linear-gradient(150deg,var(--g1),var(--g2));font-weight:600}
+.btn.pri,.btn.dan{border-color:transparent;color:#fff;background:linear-gradient(#ff5d6c,#d91f35)}
+.wide{width:100%;margin-top:16px}
+.btns{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}
+.btns .btn{flex:1}
+.step{display:grid;gap:2px;padding:12px 14px;margin-top:10px;border-radius:16px;background:var(--line)}
+.step span{font-size:15px;color:var(--mute)}
+.acts{display:grid;margin-top:10px}
+.acts button{display:flex;align-items:center;gap:14px;min-height:54px;border:0;border-top:1px solid var(--line);background:none;text-align:left;font-weight:600;padding:0 4px}
+.acts button.dan{color:var(--redt)}
+input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:12px 14px;border-radius:14px;border:1px solid var(--mute);background:var(--well)}
+.dlgw{position:fixed;z-index:7;inset:0;display:grid;place-items:center;padding:16px;pointer-events:none}
+.dlg{pointer-events:auto;width:min(340px,100%);padding:20px;border-radius:24px;background:var(--sheet)}
+.dlg p{color:var(--mute);margin:6px 0 0}
+.syscap{color:#fff;font-size:13px;text-align:center;margin-bottom:10px;opacity:.85}
+.sys{pointer-events:auto;width:min(340px,100%);padding:24px;border-radius:28px;background:light-dark(#fbf8fc,#2b2930);color:light-dark(#1d1b20,#e6e1e5)}
+.sys h3{margin:0 0 12px;font-size:22px;font-weight:400;line-height:1.3}
+.sys p{margin:0;font-size:14px;color:light-dark(#49454f,#cac4d0)}
+.sys .btns button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;border-radius:99px;font-weight:600;color:light-dark(#4f61a8,#b4c5ff)}
+.toast{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));width:max-content;max-width:calc(100% - 32px);display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:var(--sheet);border:1px solid var(--edge);box-shadow:0 14px 30px -14px var(--shadow);font-size:15px}
+.toast button{border:0;background:none;color:var(--cy);font-weight:700;padding:6px 4px;min-height:36px}
+.probe{display:none;color:var(--redt)}
+.native .demo{display:none}
+@media (prefers-reduced-motion:reduce){.is-rec .recwrap::after,.is-wait .pill i{animation:none;opacity:.45}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.9" fill="currentColor" stroke="none"/></symbol>
+<symbol id="i-set" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-0"/><circle cx="16" cy="6" r="2.4"/><circle cx="10" cy="12" r="2.4"/><circle cx="18" cy="18" r="2.4"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+<symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+</svg>
+<div class="aura"></div>
+<main class="app">
+  <header class="bar">
+    <div class="logo glass"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="9" cy="13" r="5" fill="#ff3346"/><path d="M16 8.5a6.5 6.5 0 0 1 0 9M19.5 5.5a10.5 10.5 0 0 1 0 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--cy)"/></svg></div>
+    <h1>MP3-Aufnahme</h1>
+    <button class="thm" id="thm" data-act="theme" role="switch" aria-label="Dunkles Design"><svg class="sun"><use href="#i-sun"/></svg><svg class="moon"><use href="#i-moon"/></svg></button>
+    <button class="ib" data-act="settings" aria-label="Einstellungen"><svg class="ic"><use href="#i-set"/></svg></button>
+  </header>
+
+  <section class="glass rc" id="rc">
+    <div class="row1"><span class="pill"><i></i><span id="st">Bereit</span></span><span class="sz" id="sz"></span></div>
+    <div class="time" id="time">00:00</div>
+    <div class="sub" id="sub"></div>
+    <div class="wv"><canvas id="wave" aria-label="Pegelverlauf"></canvas></div>
+    <div class="meters">
+      <div class="m"><span>L</span><div class="meter"><b id="mL"></b></div></div>
+      <div class="m"><span>R</span><div class="meter"><b id="mR"></b></div></div>
+    </div>
+    <div class="warn" id="warn" hidden><b id="wT"></b><span id="wX"></span></div>
+    <div class="ctl">
+      <button class="side" data-act="discard" aria-label="Aufnahme verwerfen"><span><svg class="ic"><use href="#i-x"/></svg></span><small>Verwerfen</small></button>
+      <div class="recwrap"><button class="rec" id="bRec" data-act="rec" aria-label="Aufnahme starten"><i></i></button></div>
+      <button class="side" id="bPau" data-act="pause" aria-label="Pause"><span><svg class="ic"><use href="#i-pause"/></svg></span><small>Pause</small></button>
+    </div>
+    <div class="reclbl" id="reclbl">Aufnehmen</div>
+    <div class="chips">
+      <button class="chip" data-act="settings" id="cQ"></button>
+      <button class="chip" data-act="settings" id="cC"></button>
+      <button class="chip" data-act="settings" id="cW"></button>
+      <button class="chip" data-act="settings" id="cA"></button>
+    </div>
+  </section>
+
+  <div class="lh"><h2>Aufnahmen</h2><span id="lmeta"></span></div>
+  <p class="note demo">Beispielaufnahmen für die Vorschau</p>
+  <div id="items"></div>
+
+  <section class="glass how">
+    <h2>So geht's</h2>
+    <ol>
+      <li>Auf den roten Knopf tippen und Android die Aufnahme erlauben. Die App wartet jetzt auf Ton.</li>
+      <li>Zu deinem Video wechseln und abspielen. Die Aufnahme beginnt erst mit dem ersten Ton und läuft im Hintergrund weiter.</li>
+      <li>Über die Benachrichtigung stoppen oder per Auto-Stopp, wenn das Video zu Ende ist. Die MP3 liegt dann in Musik › MP3-Aufnahmen.</li>
+    </ol>
+    <p class="cap">So sieht die Benachrichtigung aus, während du im Video bist:</p>
+    <div class="notif off" id="notif">
+      <div class="nh"><i></i>MP3-Aufnahme · jetzt</div>
+      <div class="nt" id="nT"></div>
+      <div class="nb"><button data-act="pause" id="nP">Pause</button><button data-act="stop" id="nS">Stoppen</button></div>
+    </div>
+    <p class="tip" style="border:0;padding:0;margin-top:14px;font-size:16px"><b>Noch schneller mit der Kachel</b><br>Kontrollzentrum herunterziehen, Kachel „MP3-Aufnahme“ antippen, Android kurz bestätigen. Fertig. Erneut antippen stoppt und speichert. So musst du das Video gar nicht verlassen.</p>
+    <div class="cc" aria-label="Kontrollzentrum (Vorschau)">
+      <button class="tile" id="tile" data-act="tile"><i><b></b></i><span>MP3-Aufnahme<small id="tileS">Aus</small></span></button>
+      <div class="tile dim" aria-hidden="true"><i><svg class="ic"><use href="#i-set"/></svg></i><span>Bildschirm&shy;aufnahme<small>Aus</small></span></div>
+    </div>
+    <button class="btn addt" id="bTile" data-act="addtile">Kachel zum Kontrollzentrum hinzufügen</button>
+    <p class="tip">Tipp: Bildschirm während der Aufnahme nicht sperren. Je nach Android-Version beendet das Sperren die Aufnahme. Was bis dahin aufgenommen wurde, bleibt gespeichert.</p>
+  </section>
+
+  <p class="pv demo">Vorschau mit Beispieldaten · <button data-act="silence" id="bSil">Stille simulieren</button></p>
+</main>
+
+<div class="scrim" id="scrim" data-act="close" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden><div class="handle"></div><div id="sbody"></div></div>
+<div class="dlgw" id="dlg" hidden><div class="dlg" role="alertdialog" aria-modal="true"><h3 id="dT"></h3><p id="dX"></p><div class="btns"><button class="btn" data-act="close">Abbrechen</button><button class="btn dan" data-act="dok" id="dOk"></button></div></div></div>
+<div class="dlgw" id="sysw" hidden><div style="width:min(340px,100%)"><div class="syscap">Vorschau: So ähnlich fragt Android</div><div class="sys" role="alertdialog" aria-modal="true"><h3 id="sysT"></h3><p id="sysX"></p><div class="btns"><button data-act="close" id="sysN"></button><button data-act="sysyes" id="sysY"></button></div></div></div></div>
+<div class="toast" id="toast" role="status" hidden><span id="tMsg"></span><button id="tAct" hidden></button></div>
+<span class="probe" id="pRed"></span>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const de=(n,d=1)=>n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const mbStr=b=>de(b/1e6)+' MB';
+const two=n=>String(n).padStart(2,'0');
+const hms=(s,pad)=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${two(m)}:${two(x)}`:`${pad?two(m):m}:${two(x)}`};
+const dShort=ms=>{const d=new Date(ms);return `${two(d.getDate())}.${two(d.getMonth()+1)}. ${two(d.getHours())}:${two(d.getMinutes())}`};
+const dLong=d=>`${two(d.getDate())}.${two(d.getMonth()+1)}.${d.getFullYear()} ${two(d.getHours())}.${two(d.getMinutes())}`;
+const ago=(days,h,m)=>{const d=new Date();d.setDate(d.getDate()-days);d.setHours(h,m,0,0);return d};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ===== Vorschau ohne App: simuliert Aufnahme und Beispieldateien (nur im Browser) ===== */
+const D=(()=>{
+  const s={rec:'idle',t0:0,acc:0,quiet:0,waitT:0,silent:false,play:null,pos:0,playing:false,ver:1,msgs:[],tile:false,nid:4,
+    cfg:{kbps:192,ch:'Stereo',waitStart:true,auto:false,autoSec:10},
+    items:[{id:3,name:'Konzert Hamburg – Zugabe',date:+ago(0,21,48),dur:252,kbps:192},
+      {id:2,name:'Aufnahme '+dLong(ago(1,19,5)),date:+ago(1,19,5),dur:217,kbps:128},
+      {id:1,name:'Hörspiel Teil 2',date:+ago(3,15,20),dur:1491,kbps:128}]};
+  const el=()=>s.rec==='rec'?s.acc+(performance.now()-s.t0)/1000:s.acc;
+  const sim=t=>{const beat=Math.exp(-((t*2.1)%1)*5),ph=.5+.22*Math.sin(t*.35)+.1*Math.sin(t*1.7),n=()=>Math.random()*.16;
+    const l=Math.min(1,ph*(.55+.45*beat)+n());return[l,s.cfg.ch==='Mono'?l:Math.min(1,ph*(.5+.5*beat)+n())]};
+  let last=performance.now(),pl=0,pr=0;
+  function finish(kind){let d=el();if(kind==='auto')d=d-s.quiet+Math.min(1,s.quiet);const kb=s.cfg.kbps;s.rec='idle';s.acc=0;s.quiet=0;s.waitT=0;
+    if(kind==='cancel'){s.msgs.push('Abgebrochen, nichts gespeichert');return}
+    if(kind==='discard'){s.msgs.push('Aufnahme verworfen');return}
+    if(d<1){s.msgs.push('Zu kurz, nichts gespeichert');return}
+    const dt=new Date();s.items.unshift({id:s.nid++,name:'Aufnahme '+dLong(dt),date:+dt,dur:Math.round(d),kbps:kb});s.ver++;
+    s.msgs.push(kind==='auto'?`Nach ${s.cfg.autoSec} s Stille gestoppt und gespeichert`:'Gespeichert in Musik › MP3-Aufnahmen')}
+  function step(){const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;let l=0,r=0;
+    if(s.rec==='wait'){s.waitT+=dt;if(s.waitT>4&&!s.silent)[l,r]=sim(s.waitT);
+      if(Math.max(l,r)>=.02){s.rec='rec';s.t0=performance.now();s.acc=0;s.quiet=0;s.msgs.push('Ton erkannt, die Aufnahme läuft')}}
+    else if(s.rec==='rec'){if(!s.silent)[l,r]=sim(el());if(Math.max(l,r)<.02)s.quiet+=dt;else s.quiet=0;if(s.cfg.auto&&s.quiet>=s.cfg.autoSec)finish('auto')}
+    pl=Math.max(pl,l);pr=Math.max(pr,r);
+    if(s.playing){const x=s.items.find(i=>i.id===s.play);if(x){s.pos+=dt;if(s.pos>=x.dur){s.pos=0;s.playing=false}}}}
+  return{native:false,
+    poll(){step();const e=el(),o={rec:s.rec,el:e,bytes:s.cfg.kbps*125*e,l:pl,r:pr,quiet:s.quiet,waitT:s.waitT,kbps:s.cfg.kbps,ver:s.ver,msgs:s.msgs.splice(0),
+      play:s.play!=null?{id:s.play,pos:s.pos,playing:s.playing}:null};pl=0;pr=0;return o},
+    start(){showSys('rec')},
+    go(){s.acc=0;s.quiet=0;s.waitT=0;if(s.cfg.waitStart){s.rec='wait';s.msgs.push('Bereit. Jetzt zum Video wechseln und abspielen')}else{s.rec='rec';s.t0=performance.now();s.msgs.push('Aufnahme läuft, jetzt das Video abspielen')}},
+    pause(){if(s.rec==='rec'){s.acc=el();s.rec='pau'}else if(s.rec==='pau'){s.t0=performance.now();s.rec='rec'}},
+    stop(){if(s.rec==='wait')finish('cancel');else if(s.rec!=='idle')finish('stop')},
+    discard(){finish('discard')},
+    list(){return s.items.map(x=>({...x,size:x.kbps*125*x.dur}))},
+    play(id){if(s.play===id)s.playing=!s.playing;else{s.play=id;s.pos=0;s.playing=true}},
+    seek(id,sec){if(s.play===id)s.pos=sec},
+    share(){s.msgs.push('Hier öffnet sich das Teilen-Menü von Android')},
+    openWith(){s.msgs.push('Hier fragt Android, mit welcher App geöffnet wird')},
+    rename(id,name){const x=s.items.find(i=>i.id===id);if(!x)return{ok:false};x.name=name;s.ver++;return{ok:true,name}},
+    del(id){const i=s.items.findIndex(x=>x.id===id);if(i<0)return false;s.items.splice(i,1);if(s.play===id){s.play=null;s.playing=false}s.ver++;return true},
+    settings(){return{...s.cfg}},setSettings(c){s.cfg={...c}},
+    addTile(){showSys('tile')},tileGo(){s.tile=true;s.msgs.push('Kachel hinzugefügt. Du findest sie im Kontrollzentrum.')},tileAdded(){return s.tile},
+    bars(){},silence(){s.silent=!s.silent;return s.silent}}
+})();
+
+/* ===== Verbindung zur Android-App ===== */
+const J=(f,d)=>{try{return JSON.parse(f())}catch(e){return d}};
+const N={native:true,
+  poll(){return J(()=>App.poll(),null)},
+  start(){App.start()},pause(){App.pause()},stop(){App.stop()},discard(){App.discard()},
+  list(){return J(()=>App.list(),[])},
+  play(id){App.play(String(id))},seek(id,sec){App.seek(String(id),sec)},
+  share(id){App.share(String(id))},openWith(id){App.openWith(String(id))},
+  rename(id,name){return J(()=>App.rename(String(id),name),{ok:false})},
+  del(id){try{return App.del(String(id))}catch(e){return false}},
+  settings(){return J(()=>App.settings(),null)},setSettings(c){App.setSettings(JSON.stringify(c))},
+  addTile(){App.addTile()},tileAdded(){try{return App.tileAdded()}catch(e){return false}},
+  bars(dark){try{App.setDark(dark)}catch(e){}}};
+const B=(typeof App!=='undefined'&&App&&typeof App.poll==='function')?N:D;
+if(B.native)document.documentElement.classList.add('native');
+
+let ST={rec:'idle',el:0,bytes:0,quiet:0,waitT:0,kbps:192,play:null};
+let CFG=Object.assign({kbps:192,ch:'Stereo',waitStart:true,auto:false,autoSec:10},B.settings()||{});
+let ITEMS=[],VER=-1,SYS='rec',ASK=null,playKey='';
+const HIDE=new Map();
+const hist=[];
+
+/* ===== Hell / Dunkel ===== */
+let THEME=store.get('mp3-theme','auto');
+const isDark=()=>{const r=document.documentElement,m=r.dataset.mode||r.dataset.theme;return m?m==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function applyTheme(){const r=document.documentElement;if(THEME==='auto')delete r.dataset.mode;else r.dataset.mode=THEME;
+  const dk=isDark(),b=$('thm');b.classList.toggle('dk',dk);b.setAttribute('aria-checked',dk);b.setAttribute('aria-label',dk?'Dunkles Design an, zu Hell wechseln':'Helles Design an, zu Dunkel wechseln');B.bars(dk)}
+function setTheme(t){THEME=t;store.set('mp3-theme',t);applyTheme();readCols()}
+
+/* ===== Anzeige ===== */
+function renderRec(){
+  const r=ST.rec,rc=$('rc');
+  rc.classList.toggle('is-rec',r==='rec');rc.classList.toggle('is-pau',r==='pau');rc.classList.toggle('is-wait',r==='wait');
+  $('st').textContent={idle:'Bereit',wait:'Wartet auf Ton',rec:'Aufnahme läuft',pau:'Pausiert'}[r];
+  $('sub').textContent={idle:'Nur der Ton des Handys, kein Mikrofon',wait:'Starte jetzt dein Video. Aufgenommen wird ab dem ersten Ton.',rec:'Läuft im Hintergrund weiter, auch im Video',pau:'Pausiert, gerade wird nichts aufgenommen'}[r];
+  $('bRec').setAttribute('aria-label',{idle:'Aufnahme starten',wait:'Warten abbrechen'}[r]||'Stoppen und speichern');
+  $('reclbl').textContent={idle:'Aufnehmen',wait:'Abbrechen'}[r]||'Stoppen & speichern';
+  $('bPau').querySelector('use').setAttribute('href',r==='pau'?'#i-play':'#i-pause');
+  $('bPau').querySelector('small').textContent=r==='pau'?'Weiter':'Pause';
+  $('cQ').textContent=CFG.kbps+' kbps';$('cC').textContent=CFG.ch;$('cW').textContent=CFG.waitStart?'Start bei Ton':'Start sofort';
+  $('cA').textContent=CFG.auto?`Auto-Stopp nach ${CFG.autoSec} s Stille`:'Auto-Stopp aus';
+  if(r==='idle'||r==='wait'){$('sz').textContent=`etwa ${de(CFG.kbps*125*60/1e6)} MB pro Minute`;$('time').textContent='00:00'}
+  $('notif').classList.toggle('off',r==='idle');$('nP').disabled=r==='idle'||r==='wait';$('nS').disabled=r==='idle';
+  $('nP').textContent=r==='pau'?'Weiter':'Pause';$('nS').textContent=r==='wait'?'Abbrechen':'Stoppen';
+  const tl=$('tile');tl.classList.toggle('live',r==='rec'||r==='pau');tl.classList.toggle('wait',r==='wait');
+  tl.setAttribute('aria-label',r==='idle'?'Kachel: Aufnahme starten':r==='wait'?'Kachel: Warten abbrechen':'Kachel: Aufnahme stoppen');
+  $('bTile').textContent=B.tileAdded()?'Kachel ist im Kontrollzentrum':'Kachel zum Kontrollzentrum hinzufügen';
+}
+const visible=()=>ITEMS.filter(x=>!HIDE.has(x.id));
+function renderList(){
+  const it=visible(),p=ST.play;
+  $('lmeta').textContent=it.length?`${it.length} ${it.length===1?'Datei':'Dateien'} · ${mbStr(it.reduce((a,x)=>a+(x.size||0),0))}`:'';
+  $('items').innerHTML=it.length?it.map(x=>{const on=p&&p.id===x.id,pl=on&&p.playing;return `<article class="glass item${on?' on':''}" data-id="${x.id}">
+    <button class="pl" data-act="play" data-id="${x.id}" aria-label="${pl?'Pause':'Abspielen'}"><svg class="ic"><use href="#i-${pl?'pause':'play'}"/></svg></button>
+    <div><div class="nm">${esc(x.name)}</div><div class="mt">${dShort(x.date)} · ${hms(x.dur)} · ${mbStr(x.size||0)}</div></div>
+    <button class="ib more" data-act="more" data-id="${x.id}" aria-label="Weitere Aktionen"><svg class="ic"><use href="#i-more"/></svg></button>
+    ${on?`<div class="prog"><span class="pp">${hms(p.pos)}</span><div class="pb" data-act="seek" data-id="${x.id}"><b style="width:${Math.min(100,p.pos/Math.max(1,x.dur)*100)}%"></b></div><span>${hms(x.dur)}</span></div>`:''}
+  </article>`}).join(''):'<div class="glass empty">Noch keine Aufnahmen. Tippe oben auf den roten Knopf und spiel danach dein Video ab.</div>';
+}
+function loadList(){ITEMS=B.list()||[];renderList()}
+function updProg(p){const a=document.querySelector(`.item[data-id="${p.id}"]`),x=ITEMS.find(i=>i.id===p.id);if(!a||!x)return;
+  const b=a.querySelector('.pb b'),t=a.querySelector('.pp');if(b)b.style.width=Math.min(100,p.pos/Math.max(1,x.dur)*100)+'%';if(t)t.textContent=hms(p.pos)}
+
+let tt;
+function toast(msg,act){const t=$('toast'),b=$('tAct');$('tMsg').textContent=msg;b.hidden=!act;if(act){b.textContent=act.label;b.onclick=()=>{act.fn();t.hidden=true}}t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},act?5000:Math.max(2800,msg.length*55))}
+function openSheet(html){$('sbody').innerHTML=html;$('scrim').hidden=false;$('sheet').hidden=false}
+function closeAll(){['scrim','sheet','dlg','sysw'].forEach(i=>{$(i).hidden=true});ASK=null}
+function ask(title,text,ok,fn){closeAll();$('dT').textContent=title;$('dX').textContent=text;$('dOk').textContent=ok;ASK=fn;$('scrim').hidden=false;$('dlg').hidden=false}
+const SYSTXT={rec:['Aufnahme mit MP3-Aufnahme starten?','Die App kann alles mithören, was auf diesem Gerät abgespielt wird, bis du die Aufnahme beendest.','Abbrechen','Starten'],
+  tile:['Kachel zum Kontrollzentrum hinzufügen?','MP3-Aufnahme möchte eine Kachel zu deinem Kontrollzentrum hinzufügen. Damit startest und stoppst du Aufnahmen direkt aus jeder App.','Nicht hinzufügen','Kachel hinzufügen']};
+function showSys(m){SYS=m;const t=SYSTXT[m];$('sysT').textContent=t[0];$('sysX').textContent=t[1];$('sysN').textContent=t[2];$('sysY').textContent=t[3];$('scrim').hidden=false;$('sysw').hidden=false}
+window.onBack=()=>{if(!$('scrim').hidden){closeAll();return true}return false};
+
+const seg=(act,vals,cur,fmt,dis)=>`<div class="seg" role="group">${vals.map(v=>{const on=String(v)===String(cur);return `<button data-act="${act}" data-v="${v}" class="${on?'on':''}" aria-pressed="${on}"${dis?' disabled':''}>${fmt?fmt(v):v}</button>`}).join('')}</div>`;
+function setHtml(){const busy=ST.rec!=='idle';return `<h3>Einstellungen</h3>
+  <div class="srow"><span class="lbl">Qualität</span>${seg('q',[128,192,320],CFG.kbps,v=>v+' kbps',busy)}<p class="cap">${{128:'Gut für Sprache und Hörspiele',192:'Gute Musikqualität',320:'Beste Qualität'}[CFG.kbps]} · etwa ${de(CFG.kbps*125*60/1e6)} MB pro Minute${busy?'<br>Während der Aufnahme nicht änderbar.':''}</p></div>
+  <div class="srow"><span class="lbl">Kanäle</span>${seg('ch',['Stereo','Mono'],CFG.ch,null,busy)}</div>
+  <div class="srow"><div class="sr"><div><span class="lbl">Erst bei Ton starten</span><p class="cap">Die Aufnahme wartet, bis wirklich Ton kommt. So landet keine Stille vom Video-Öffnen am Anfang der MP3.</p></div><button class="sw${CFG.waitStart?' on':''}" role="switch" aria-checked="${CFG.waitStart}" data-act="ws" aria-label="Erst bei Ton starten"${busy?' disabled':''}><i></i></button></div></div>
+  <div class="srow"><div class="sr"><div><span class="lbl">Bei Stille automatisch stoppen</span><p class="cap">Praktisch, wenn das Video zu Ende ist. Die Stille am Schluss wird abgeschnitten.</p></div><button class="sw${CFG.auto?' on':''}" role="switch" aria-checked="${CFG.auto}" data-act="auto" aria-label="Bei Stille automatisch stoppen"><i></i></button></div>${CFG.auto?seg('as',[5,10,30],CFG.autoSec,v=>v+' s'):''}</div>
+  <div class="srow"><span class="lbl">Design</span>${seg('tm',['auto','light','dark'],THEME,v=>({auto:'Automatisch',light:'<svg><use href="#i-sun"/></svg>Hell',dark:'<svg><use href="#i-moon"/></svg>Dunkel'})[v])}<p class="cap">${THEME==='auto'?'Folgt der Einstellung des Handys.':'Auch oben mit Sonne und Mond umschaltbar.'}</p></div>
+  <div class="srow"><span class="lbl">Speicherort</span><p class="val">Musik › MP3-Aufnahmen</p></div>
+  <div class="srow info"><p>Aufgenommen wird nur der Medienton, also Videos, Musik und Spiele. Benachrichtigungen, Klingeltöne und das Mikrofon bleiben außen vor.</p><p>Manche Apps mit Kopierschutz (z. B. Netflix) sperren die Aufnahme. Dann bleibt der Pegel bei null und die App zeigt einen Hinweis.</p>${B.native?`<p>Version ${esc((()=>{try{return App.version()}catch(e){return''}})())}</p>`:''}</div>
+  <button class="btn wide" data-act="close">Fertig</button>`}
+const explainHtml=`<h3>Bevor es losgeht</h3><p>Android stellt dir gleich ein paar kurze Fragen:</p>
+  <div class="step"><b>„Audio aufnehmen?“</b><span>Nur beim ersten Mal. „Bei Nutzung der App“ wählen. Android verlangt das für den Innenton. Das Mikrofon benutzt die App trotzdem nie.</span></div>
+  <div class="step"><b>„Im Hintergrund weiterlaufen lassen?“</b><span>Nur beim ersten Mal. „Zulassen“ tippen, damit der Akkusparer die Aufnahme nicht beendet, während du im Video bist.</span></div>
+  <div class="step"><b>„Aufnahme starten?“</b><span>Bei jeder Aufnahme. „Starten“ tippen, dann hört die App mit, was auf dem Handy abgespielt wird.</span></div>
+  <button class="btn pri wide" data-act="explained">Verstanden</button>`;
+
+/* ===== Aktionen ===== */
+function begin(){if(ST.play&&ST.play.playing)B.play(ST.play.id);if(store.get('mp3-erklaert','')!=='1')openSheet(explainHtml);else B.start()}
+function saveCfg(){B.setSettings(CFG);renderRec();openSheet(setHtml())}
+function rename(x){if(!x)return;const v=$('rn').value.replace(/[\\/:*?"<>|]/g,'').trim().slice(0,80);if(!v){toast('Bitte einen Namen eingeben');return}
+  const r=B.rename(x.id,v);if(r&&r.ok){closeAll();loadList();toast('Umbenannt')}else toast((r&&r.err)||'Umbenennen hat nicht geklappt')}
+function commitDel(id){HIDE.delete(id);if(!B.del(id))toast('Löschen hat nicht geklappt');loadList()}
+function softDelete(x){const id=x.id;if(ST.play&&ST.play.id===id&&ST.play.playing)B.play(id);
+  HIDE.set(id,setTimeout(()=>commitDel(id),5000));renderList();
+  toast('Aufnahme gelöscht',{label:'Rückgängig',fn:()=>{clearTimeout(HIDE.get(id));HIDE.delete(id);renderList()}})}
+function flushDel(){for(const [id,tm] of [...HIDE]){clearTimeout(tm);commitDel(id)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDel();else if(B.native){loadList();renderRec()}});
+
+const byId=id=>ITEMS.find(x=>x.id===id);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const a=b.dataset.act,id=+b.dataset.id,x=byId(id);
+  switch(a){
+    case 'rec':ST.rec==='idle'?begin():B.stop();break;
+    case 'tile':ST.rec==='idle'?begin():B.stop();break;
+    case 'pause':B.pause();break;
+    case 'stop':B.stop();break;
+    case 'discard':ask('Aufnahme verwerfen?','Das bisher Aufgenommene wird nicht gespeichert.','Verwerfen',()=>B.discard());break;
+    case 'explained':store.set('mp3-erklaert','1');closeAll();B.start();break;
+    case 'sysyes':closeAll();if(SYS==='tile')D.tileGo();else D.go();break;
+    case 'close':closeAll();break;
+    case 'dok':{const f=ASK;closeAll();if(f)f()}break;
+    case 'settings':openSheet(setHtml());break;
+    case 'theme':setTheme(isDark()?'light':'dark');break;
+    case 'tm':setTheme(b.dataset.v);openSheet(setHtml());break;
+    case 'q':CFG.kbps=+b.dataset.v;saveCfg();break;
+    case 'ch':CFG.ch=b.dataset.v;saveCfg();break;
+    case 'ws':CFG.waitStart=!CFG.waitStart;saveCfg();break;
+    case 'auto':CFG.auto=!CFG.auto;saveCfg();break;
+    case 'as':CFG.autoSec=+b.dataset.v;saveCfg();break;
+    case 'silence':{const on=D.silence();b.textContent=on?'Ton wieder simulieren':'Stille simulieren';toast(on?'Vorschau: Ab jetzt kommt kein Ton an':'Vorschau: Ton kommt wieder an')}break;
+    case 'play':if(ST.rec!=='idle'){toast('Während der Aufnahme kann nichts abgespielt werden');break}B.play(id);break;
+    case 'seek':if(x){const r=b.getBoundingClientRect();B.seek(id,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*x.dur)}break;
+    case 'more':if(!x)break;openSheet(`<h3 class="one">${esc(x.name)}</h3><p class="cap">${dShort(x.date)} · ${hms(x.dur)} · ${mbStr(x.size||0)} · ${x.kbps} kbps</p>
+      <div class="acts"><button data-act="share" data-id="${id}"><svg class="ic"><use href="#i-share"/></svg>Teilen</button><button data-act="rename" data-id="${id}"><svg class="ic"><use href="#i-edit"/></svg>Umbenennen</button><button data-act="openw" data-id="${id}"><svg class="ic"><use href="#i-open"/></svg>Mit anderer App öffnen</button><button class="dan" data-act="del" data-id="${id}"><svg class="ic"><use href="#i-del"/></svg>Löschen</button></div>`);break;
+    case 'share':closeAll();B.share(id);break;
+    case 'openw':closeAll();B.openWith(id);break;
+    case 'rename':if(!x)break;openSheet(`<h3>Umbenennen</h3><label class="lbl" for="rn">Name</label><input id="rn" maxlength="80" autocomplete="off" value="${esc(x.name)}"><p class="cap">Wird als Name.mp3 gespeichert.</p><div class="btns"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="rnok" data-id="${id}">Speichern</button></div>`);
+      {const i=$('rn');i.focus();i.select()}break;
+    case 'rnok':rename(x);break;
+    case 'del':if(!x)break;ask(`„${x.name}“ löschen?`,'Die MP3-Datei wird aus Musik › MP3-Aufnahmen entfernt.','Löschen',()=>softDelete(x));break;
+    case 'addtile':if(B.tileAdded())toast('Die Kachel ist schon im Kontrollzentrum');else B.addTile();break;
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll();if(e.key==='Enter'&&e.target.id==='rn'){const b=document.querySelector('[data-act="rnok"]');if(b)rename(byId(+b.dataset.id))}});
+
+/* ===== Pegelverlauf ===== */
+const cv=$('wave'),cx=cv.getContext('2d'),col={};
+function readCols(){col.cy=getComputedStyle(cv).color;col.red=getComputedStyle($('pRed')).color}
+const roWave=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);readCols()});roWave.observe(cv);
+const moTheme=new MutationObserver(()=>{applyTheme();readCols()});moTheme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{applyTheme();readCols()})}catch(e){}
+function draw(){
+  const d=devicePixelRatio||1,W=cv.width,H=cv.height;if(!W||!H)return;cx.clearRect(0,0,W,H);
+  const bw=3*d,step=6*d,n=Math.floor((W-8*d)/step),x0=W-4*d-n*step,mid=H/2;
+  const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,col.red);g.addColorStop(.3,col.cy);g.addColorStop(.7,col.cy);g.addColorStop(1,col.red);
+  for(let i=0;i<n;i++){const v=hist[hist.length-n+i],x=x0+i*step+(step-bw)/2;
+    if(v==null){cx.globalAlpha=.28;cx.fillStyle=col.cy;cx.fillRect(x,mid-d,bw,2*d);continue}
+    const h=Math.max(2*d,v*(H-10*d));cx.globalAlpha=ST.rec==='pau'?.4:1;cx.fillStyle=g;cx.fillRect(x,mid-h/2,bw,h)}
+  cx.globalAlpha=1}
+
+/* ===== Takt: Zustand holen und anzeigen ===== */
+let lastPoll=0,pL=0,pR=0;
+function apply(p){
+  const prev=ST.rec;ST=p;
+  if(p.rec!==prev){if(p.rec==='idle'||prev==='idle'||p.rec==='wait')hist.length=0;renderRec()}
+  if(p.msgs&&p.msgs.length)toast(p.msgs[p.msgs.length-1]);
+  if(p.ver!==VER){VER=p.ver;loadList()}
+  pL=Math.max(p.l||0,pL*.8);pR=Math.max(p.r||0,pR*.8);
+  if(p.rec==='rec'){hist.push(Math.max(p.l||0,p.r||0));if(hist.length>500)hist.shift()}
+  if(p.rec==='rec'||p.rec==='pau'){$('time').textContent=hms(p.el,true);$('sz').textContent=mbStr(p.bytes)}
+  $('mL').style.width=(100-pL*100)+'%';$('mR').style.width=(100-pR*100)+'%';
+  let w=null;
+  if(p.rec==='wait'&&p.waitT>30)w=['Noch kein Ton','Läuft das Video schon? Manche Apps mit Kopierschutz (z. B. Netflix) lassen keine Aufnahme zu.'];
+  else if(p.rec==='rec'&&!CFG.auto&&p.quiet>=15)w=['Gerade kein Ton','Ist das Video pausiert? Die Aufnahme läuft weiter, bis du sie stoppst.'];
+  $('warn').hidden=!w;if(w){$('wT').textContent=w[0];$('wX').textContent=w[1]}
+  $('tileS').textContent=p.rec==='idle'?'Aus':p.rec==='wait'?'Wartet auf Ton':(p.rec==='pau'?'Pause ':'')+hms(p.el,true);
+  $('nT').textContent=p.rec==='idle'?'Erscheint, sobald die Aufnahme läuft':p.rec==='wait'?'Wartet auf Ton · starte jetzt dein Video':`${p.rec==='pau'?'Pausiert':'Aufnahme läuft'} · ${hms(p.el,true)} · ${p.kbps} kbps`;
+  const k=p.play?`${p.play.id}:${p.play.playing}`:'';if(k!==playKey){playKey=k;renderList()}else if(p.play)updProg(p.play);
+}
+function tick(t){
+  if(t-lastPoll>=40){lastPoll=t;const p=B.poll();if(p)apply(p);else{pL*=.8;pR*=.8}}
+  draw();requestAnimationFrame(tick)}
+applyTheme();readCols();renderRec();loadList();requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
