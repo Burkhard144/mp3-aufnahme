@@ -180,6 +180,16 @@ input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:
 .toast button{border:0;background:none;color:var(--cy);font-weight:700;padding:6px 4px;min-height:36px}
 .probe{display:none;color:var(--redt)}
 .native .demo{display:none}
+.mode{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--well);margin-bottom:14px}
+.mode button{display:grid;justify-items:center;gap:2px;min-height:56px;padding:6px 4px;border:0;border-radius:14px;background:none;font-size:13px;font-weight:600;color:var(--mute);white-space:nowrap}
+.mode button .ic{width:20px;height:20px}
+.mode button.on{color:var(--ink);background:linear-gradient(150deg,light-dark(#fff,rgba(255,255,255,.17)),light-dark(rgba(255,255,255,.75),rgba(255,255,255,.07)));box-shadow:0 4px 12px -6px var(--shadow),inset 0 1px 0 var(--shine)}
+.mode button.on .ic{color:var(--redt)}
+.mode button:disabled:not(.on){opacity:.4;cursor:default}
+.mcap{margin:8px 0 0;font-size:13px;color:var(--mute);text-align:center}
+.tag{display:inline-block;margin-right:6px;padding:0 7px;border-radius:7px;font-size:12px;font-weight:700;line-height:19px;vertical-align:1px;color:#fff;background:var(--redt)}
+.sec{margin:18px 0 2px;font-size:13px;font-weight:700;color:var(--mute)}
+.is-wait #bPau{visibility:visible;opacity:1}
 @media (prefers-reduced-motion:reduce){.is-rec .recwrap::after,.is-wait .pill i{animation:none;opacity:.45}*{transition:none!important}}
 </style>
 </head>
@@ -192,6 +202,9 @@ input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:
 <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-0"/><circle cx="16" cy="6" r="2.4"/><circle cx="10" cy="12" r="2.4"/><circle cx="18" cy="18" r="2.4"/></symbol>
 <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
 <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
+<symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+<symbol id="i-cam" viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></symbol>
+<symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M7.5 4v16M16.5 4v16M3 9h4.5M3 15h4.5M16.5 9H21M16.5 15H21"/></symbol>
 <symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></symbol>
 <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
 <symbol id="i-open" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
@@ -207,6 +220,11 @@ input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:
   </header>
 
   <section class="glass rc" id="rc">
+    <div class="mode" id="mode" role="group" aria-label="Was aufnehmen?">
+      <button data-act="mode" data-v="audio"><svg class="ic"><use href="#i-note"/></svg>Nur Ton</button>
+      <button data-act="mode" data-v="av"><svg class="ic"><use href="#i-cam"/></svg>Video + Ton</button>
+      <button data-act="mode" data-v="video"><svg class="ic"><use href="#i-film"/></svg>Nur Video</button>
+    </div>
     <div class="row1"><span class="pill"><i></i><span id="st">Bereit</span></span><span class="sz" id="sz"></span></div>
     <div class="time" id="time">00:00</div>
     <div class="sub" id="sub"></div>
@@ -215,6 +233,7 @@ input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:
       <div class="m"><span>L</span><div class="meter"><b id="mL"></b></div></div>
       <div class="m"><span>R</span><div class="meter"><b id="mR"></b></div></div>
     </div>
+    <p class="mcap" id="mcap" hidden>Der Ton wird nicht gespeichert. Er dient nur für Start und Stopp.</p>
     <div class="warn" id="warn" hidden><b id="wT"></b><span id="wX"></span></div>
     <div class="ctl">
       <button class="side" data-act="discard" aria-label="Aufnahme verwerfen"><span><svg class="ic"><use href="#i-x"/></svg></span><small>Verwerfen</small></button>
@@ -224,7 +243,6 @@ input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:
     <div class="reclbl" id="reclbl">Aufnehmen</div>
     <div class="chips">
       <button class="chip" data-act="settings" id="cQ"></button>
-      <button class="chip" data-act="settings" id="cC"></button>
       <button class="chip" data-act="settings" id="cW"></button>
       <button class="chip" data-act="settings" id="cA"></button>
     </div>
@@ -237,9 +255,10 @@ input{width:100%;font:16px system-ui,Roboto,sans-serif;color:var(--ink);padding:
   <section class="glass how">
     <h2>So geht's</h2>
     <ol>
+      <li>Oben wählen: nur Ton als MP3, Video mit Ton oder Video ohne Ton.</li>
       <li>Auf den roten Knopf tippen und Android die Aufnahme erlauben. Die App wartet jetzt auf Ton.</li>
       <li>Zu deinem Video wechseln und abspielen. Die Aufnahme beginnt erst mit dem ersten Ton und läuft im Hintergrund weiter.</li>
-      <li>Über die Benachrichtigung stoppen oder per Auto-Stopp, wenn das Video zu Ende ist. Die MP3 liegt dann in Musik › MP3-Aufnahmen.</li>
+      <li>Über die Benachrichtigung stoppen oder per Auto-Stopp, wenn das Video zu Ende ist. MP3s liegen in Musik › MP3-Aufnahmen, Videos in Filme › Video-Aufnahmen.</li>
     </ol>
     <p class="cap">So sieht die Benachrichtigung aus, während du im Video bist:</p>
     <div class="notif off" id="notif">
@@ -278,24 +297,30 @@ const dShort=ms=>{const d=new Date(ms);return `${two(d.getDate())}.${two(d.getMo
 const dLong=d=>`${two(d.getDate())}.${two(d.getMonth()+1)}.${d.getFullYear()} ${two(d.getHours())}.${two(d.getMinutes())}`;
 const ago=(days,h,m)=>{const d=new Date();d.setDate(d.getDate()-days);d.setHours(h,m,0,0);return d};
 const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+/* Video: Bitrate je Qualität (wie in der App) */
+const VBIT={hd:4e6,fhd:8e6},RES={hd:'HD',fhd:'Full HD'},ORI={land:'Querformat',port:'Hochformat'};
+const bps=c=>c.mode==='audio'?c.kbps*125:VBIT[c.vq]/8+(c.mode==='av'?Math.min(c.kbps,256)*125:0);
+const isVid=c=>c.mode!=='audio';
 
 /* ===== Vorschau ohne App: simuliert Aufnahme und Beispieldateien (nur im Browser) ===== */
 const D=(()=>{
-  const s={rec:'idle',t0:0,acc:0,quiet:0,waitT:0,silent:false,play:null,pos:0,playing:false,ver:1,msgs:[],tile:false,nid:4,
-    cfg:{kbps:192,ch:'Stereo',waitStart:true,auto:false,autoSec:10},
-    items:[{id:3,name:'Konzert Hamburg – Zugabe',date:+ago(0,21,48),dur:252,kbps:192},
-      {id:2,name:'Aufnahme '+dLong(ago(1,19,5)),date:+ago(1,19,5),dur:217,kbps:128},
-      {id:1,name:'Hörspiel Teil 2',date:+ago(3,15,20),dur:1491,kbps:128}]};
+  const s={rec:'idle',t0:0,acc:0,quiet:0,waitT:0,silent:false,play:null,pos:0,playing:false,ver:1,msgs:[],tile:false,nid:6,
+    cfg:{kbps:192,ch:'Stereo',waitStart:true,auto:false,autoSec:10,mode:'audio',vq:'fhd',orient:'land'},
+    items:[{id:-5,type:'v',name:'Video '+dLong(ago(0,22,40)),date:+ago(0,22,40),dur:312,kbps:192,res:'Full HD',size:(1e6+192*125)*312},
+      {id:3,type:'a',name:'Konzert Hamburg – Zugabe',date:+ago(0,21,48),dur:252,kbps:192,size:192*125*252},
+      {id:2,type:'a',name:'Aufnahme '+dLong(ago(1,19,5)),date:+ago(1,19,5),dur:217,kbps:128,size:128*125*217},
+      {id:1,type:'a',name:'Hörspiel Teil 2',date:+ago(3,15,20),dur:1491,kbps:128,size:128*125*1491}]};
   const el=()=>s.rec==='rec'?s.acc+(performance.now()-s.t0)/1000:s.acc;
   const sim=t=>{const beat=Math.exp(-((t*2.1)%1)*5),ph=.5+.22*Math.sin(t*.35)+.1*Math.sin(t*1.7),n=()=>Math.random()*.16;
     const l=Math.min(1,ph*(.55+.45*beat)+n());return[l,s.cfg.ch==='Mono'?l:Math.min(1,ph*(.5+.5*beat)+n())]};
   let last=performance.now(),pl=0,pr=0;
-  function finish(kind){let d=el();if(kind==='auto')d=d-s.quiet+Math.min(1,s.quiet);const kb=s.cfg.kbps;s.rec='idle';s.acc=0;s.quiet=0;s.waitT=0;
+  function finish(kind){let d=el();if(kind==='auto')d=d-s.quiet+Math.min(1,s.quiet);const c={...s.cfg};s.rec='idle';s.acc=0;s.quiet=0;s.waitT=0;
     if(kind==='cancel'){s.msgs.push('Abgebrochen, nichts gespeichert');return}
     if(kind==='discard'){s.msgs.push('Aufnahme verworfen');return}
     if(d<1){s.msgs.push('Zu kurz, nichts gespeichert');return}
-    const dt=new Date();s.items.unshift({id:s.nid++,name:'Aufnahme '+dLong(dt),date:+dt,dur:Math.round(d),kbps:kb});s.ver++;
-    s.msgs.push(kind==='auto'?`Nach ${s.cfg.autoSec} s Stille gestoppt und gespeichert`:'Gespeichert in Musik › MP3-Aufnahmen')}
+    const dt=new Date(),v=isVid(c),dur=Math.round(d);
+    s.items.unshift({id:v?-(s.nid++):s.nid++,type:v?'v':'a',name:(v?'Video ':'Aufnahme ')+dLong(dt),date:+dt,dur,kbps:c.kbps,res:v?RES[c.vq]:'',size:bps(c)*dur});s.ver++;
+    s.msgs.push(kind==='auto'?`Nach ${c.autoSec} s Stille gestoppt und gespeichert`:v?'Video gespeichert in Filme › Video-Aufnahmen':'Gespeichert in Musik › MP3-Aufnahmen')}
   function step(){const t=performance.now(),dt=Math.min(.1,(t-last)/1000);last=t;let l=0,r=0;
     if(s.rec==='wait'){s.waitT+=dt;if(s.waitT>4&&!s.silent)[l,r]=sim(s.waitT);
       if(Math.max(l,r)>=.02){s.rec='rec';s.t0=performance.now();s.acc=0;s.quiet=0;s.msgs.push('Ton erkannt, die Aufnahme läuft')}}
@@ -303,15 +328,16 @@ const D=(()=>{
     pl=Math.max(pl,l);pr=Math.max(pr,r);
     if(s.playing){const x=s.items.find(i=>i.id===s.play);if(x){s.pos+=dt;if(s.pos>=x.dur){s.pos=0;s.playing=false}}}}
   return{native:false,
-    poll(){step();const e=el(),o={rec:s.rec,el:e,bytes:s.cfg.kbps*125*e,l:pl,r:pr,quiet:s.quiet,waitT:s.waitT,kbps:s.cfg.kbps,ver:s.ver,msgs:s.msgs.splice(0),
+    poll(){step();const e=el(),o={rec:s.rec,el:e,bytes:bps(s.cfg)*e,l:pl,r:pr,quiet:s.quiet,waitT:s.waitT,kbps:s.cfg.kbps,ver:s.ver,msgs:s.msgs.splice(0),
       play:s.play!=null?{id:s.play,pos:s.pos,playing:s.playing}:null};pl=0;pr=0;return o},
-    start(){showSys('rec')},
+    start(){showSys(isVid(s.cfg)?'vid':'rec')},
     go(){s.acc=0;s.quiet=0;s.waitT=0;if(s.cfg.waitStart){s.rec='wait';s.msgs.push('Bereit. Jetzt zum Video wechseln und abspielen')}else{s.rec='rec';s.t0=performance.now();s.msgs.push('Aufnahme läuft, jetzt das Video abspielen')}},
+    now(){if(s.rec==='wait'){s.rec='rec';s.t0=performance.now();s.acc=0;s.quiet=0;s.msgs.push('Aufnahme läuft')}},
     pause(){if(s.rec==='rec'){s.acc=el();s.rec='pau'}else if(s.rec==='pau'){s.t0=performance.now();s.rec='rec'}},
     stop(){if(s.rec==='wait')finish('cancel');else if(s.rec!=='idle')finish('stop')},
     discard(){finish('discard')},
-    list(){return s.items.map(x=>({...x,size:x.kbps*125*x.dur}))},
-    play(id){if(s.play===id)s.playing=!s.playing;else{s.play=id;s.pos=0;s.playing=true}},
+    list(){return s.items.map(x=>({...x}))},
+    play(id){if(id<0){s.msgs.push('Hier öffnet sich das Video im Video-Player des Handys');return}if(s.play===id)s.playing=!s.playing;else{s.play=id;s.pos=0;s.playing=true}},
     seek(id,sec){if(s.play===id)s.pos=sec},
     share(){s.msgs.push('Hier öffnet sich das Teilen-Menü von Android')},
     openWith(){s.msgs.push('Hier fragt Android, mit welcher App geöffnet wird')},
@@ -326,7 +352,7 @@ const D=(()=>{
 const J=(f,d)=>{try{return JSON.parse(f())}catch(e){return d}};
 const N={native:true,
   poll(){return J(()=>App.poll(),null)},
-  start(){App.start()},pause(){App.pause()},stop(){App.stop()},discard(){App.discard()},
+  start(){App.start()},now(){App.now()},pause(){App.pause()},stop(){App.stop()},discard(){App.discard()},
   list(){return J(()=>App.list(),[])},
   play(id){App.play(String(id))},seek(id,sec){App.seek(String(id),sec)},
   share(id){App.share(String(id))},openWith(id){App.openWith(String(id))},
@@ -339,7 +365,7 @@ const B=(typeof App!=='undefined'&&App&&typeof App.poll==='function')?N:D;
 if(B.native)document.documentElement.classList.add('native');
 
 let ST={rec:'idle',el:0,bytes:0,quiet:0,waitT:0,kbps:192,play:null};
-let CFG=Object.assign({kbps:192,ch:'Stereo',waitStart:true,auto:false,autoSec:10},B.settings()||{});
+let CFG=Object.assign({kbps:192,ch:'Stereo',waitStart:true,auto:false,autoSec:10,mode:'audio',vq:'fhd',orient:'land'},B.settings()||{});
 let ITEMS=[],VER=-1,SYS='rec',ASK=null,playKey='';
 const HIDE=new Map();
 const hist=[];
@@ -352,18 +378,23 @@ function applyTheme(){const r=document.documentElement;if(THEME==='auto')delete 
 function setTheme(t){THEME=t;store.set('mp3-theme',t);applyTheme();readCols()}
 
 /* ===== Anzeige ===== */
+const label=c=>isVid(c)?`${RES[c.vq]} · ${ORI[c.orient]}`:`${c.kbps} kbps · ${c.ch}`;
 function renderRec(){
-  const r=ST.rec,rc=$('rc');
+  const r=ST.rec,rc=$('rc'),v=isVid(CFG),busy=r!=='idle';
   rc.classList.toggle('is-rec',r==='rec');rc.classList.toggle('is-pau',r==='pau');rc.classList.toggle('is-wait',r==='wait');
-  $('st').textContent={idle:'Bereit',wait:'Wartet auf Ton',rec:'Aufnahme läuft',pau:'Pausiert'}[r];
-  $('sub').textContent={idle:'Nur der Ton des Handys, kein Mikrofon',wait:'Starte jetzt dein Video. Aufgenommen wird ab dem ersten Ton.',rec:'Läuft im Hintergrund weiter, auch im Video',pau:'Pausiert, gerade wird nichts aufgenommen'}[r];
+  document.querySelectorAll('#mode button').forEach(b=>{const on=b.dataset.v===CFG.mode;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=busy});
+  $('mcap').hidden=CFG.mode!=='video';
+  $('st').textContent={idle:'Bereit',wait:'Wartet auf Ton',rec:v?'Video läuft':'Aufnahme läuft',pau:'Pausiert'}[r];
+  $('sub').textContent=r==='idle'?{audio:'Nur der Ton des Handys, kein Mikrofon',av:'Bild und Ton des Handys, kein Mikrofon',video:'Nur das Bild, ohne Ton'}[CFG.mode]
+    :{wait:'Starte jetzt dein Video. Aufgenommen wird ab dem ersten Ton.',rec:'Läuft im Hintergrund weiter, auch im Video',pau:'Pausiert, gerade wird nichts aufgenommen'}[r];
   $('bRec').setAttribute('aria-label',{idle:'Aufnahme starten',wait:'Warten abbrechen'}[r]||'Stoppen und speichern');
   $('reclbl').textContent={idle:'Aufnehmen',wait:'Abbrechen'}[r]||'Stoppen & speichern';
-  $('bPau').querySelector('use').setAttribute('href',r==='pau'?'#i-play':'#i-pause');
-  $('bPau').querySelector('small').textContent=r==='pau'?'Weiter':'Pause';
-  $('cQ').textContent=CFG.kbps+' kbps';$('cC').textContent=CFG.ch;$('cW').textContent=CFG.waitStart?'Start bei Ton':'Start sofort';
+  const bp=$('bPau');bp.querySelector('use').setAttribute('href',r==='pau'||r==='wait'?'#i-play':'#i-pause');
+  bp.querySelector('small').textContent=r==='wait'?'Sofort':r==='pau'?'Weiter':'Pause';
+  bp.setAttribute('aria-label',r==='wait'?'Sofort starten, ohne auf Ton zu warten':r==='pau'?'Weiter':'Pause');
+  $('cQ').textContent=label(CFG);$('cW').textContent=CFG.waitStart?'Start bei Ton':'Start sofort';
   $('cA').textContent=CFG.auto?`Auto-Stopp nach ${CFG.autoSec} s Stille`:'Auto-Stopp aus';
-  if(r==='idle'||r==='wait'){$('sz').textContent=`etwa ${de(CFG.kbps*125*60/1e6)} MB pro Minute`;$('time').textContent='00:00'}
+  if(r==='idle'||r==='wait'){$('sz').textContent=`etwa ${de(bps(CFG)*60/1e6,bps(CFG)>2e5?0:1)} MB pro Minute`;$('time').textContent='00:00'}
   $('notif').classList.toggle('off',r==='idle');$('nP').disabled=r==='idle'||r==='wait';$('nS').disabled=r==='idle';
   $('nP').textContent=r==='pau'?'Weiter':'Pause';$('nS').textContent=r==='wait'?'Abbrechen':'Stoppen';
   const tl=$('tile');tl.classList.toggle('live',r==='rec'||r==='pau');tl.classList.toggle('wait',r==='wait');
@@ -371,12 +402,13 @@ function renderRec(){
   $('bTile').textContent=B.tileAdded()?'Kachel ist im Kontrollzentrum':'Kachel zum Kontrollzentrum hinzufügen';
 }
 const visible=()=>ITEMS.filter(x=>!HIDE.has(x.id));
+const meta=x=>`${dShort(x.date)} · ${hms(x.dur)} · ${mbStr(x.size||0)}`;
 function renderList(){
   const it=visible(),p=ST.play;
   $('lmeta').textContent=it.length?`${it.length} ${it.length===1?'Datei':'Dateien'} · ${mbStr(it.reduce((a,x)=>a+(x.size||0),0))}`:'';
-  $('items').innerHTML=it.length?it.map(x=>{const on=p&&p.id===x.id,pl=on&&p.playing;return `<article class="glass item${on?' on':''}" data-id="${x.id}">
-    <button class="pl" data-act="play" data-id="${x.id}" aria-label="${pl?'Pause':'Abspielen'}"><svg class="ic"><use href="#i-${pl?'pause':'play'}"/></svg></button>
-    <div><div class="nm">${esc(x.name)}</div><div class="mt">${dShort(x.date)} · ${hms(x.dur)} · ${mbStr(x.size||0)}</div></div>
+  $('items').innerHTML=it.length?it.map(x=>{const v=x.type==='v',on=!v&&p&&p.id===x.id,pl=on&&p.playing;return `<article class="glass item${on?' on':''}" data-id="${x.id}">
+    <button class="pl" data-act="play" data-id="${x.id}" aria-label="${v?'Video abspielen':pl?'Pause':'Abspielen'}"><svg class="ic"><use href="#i-${pl?'pause':'play'}"/></svg></button>
+    <div><div class="nm">${v?`<span class="tag">${esc(x.res||'Video')}</span>`:''}${esc(x.name)}</div><div class="mt">${meta(x)}</div></div>
     <button class="ib more" data-act="more" data-id="${x.id}" aria-label="Weitere Aktionen"><svg class="ic"><use href="#i-more"/></svg></button>
     ${on?`<div class="prog"><span class="pp">${hms(p.pos)}</span><div class="pb" data-act="seek" data-id="${x.id}"><b style="width:${Math.min(100,p.pos/Math.max(1,x.dur)*100)}%"></b></div><span>${hms(x.dur)}</span></div>`:''}
   </article>`}).join(''):'<div class="glass empty">Noch keine Aufnahmen. Tippe oben auf den roten Knopf und spiel danach dein Video ab.</div>';
@@ -391,35 +423,50 @@ function openSheet(html){$('sbody').innerHTML=html;$('scrim').hidden=false;$('sh
 function closeAll(){['scrim','sheet','dlg','sysw'].forEach(i=>{$(i).hidden=true});ASK=null}
 function ask(title,text,ok,fn){closeAll();$('dT').textContent=title;$('dX').textContent=text;$('dOk').textContent=ok;ASK=fn;$('scrim').hidden=false;$('dlg').hidden=false}
 const SYSTXT={rec:['Aufnahme mit MP3-Aufnahme starten?','Die App kann alles mithören, was auf diesem Gerät abgespielt wird, bis du die Aufnahme beendest.','Abbrechen','Starten'],
+  vid:['Aufnahme mit MP3-Aufnahme starten?','Hier wählst du „Einzelne App“ (dann deine Video-App) oder „Gesamter Bildschirm“. In der Vorschau geht es direkt los.','Abbrechen','Starten'],
   tile:['Kachel zum Kontrollzentrum hinzufügen?','MP3-Aufnahme möchte eine Kachel zu deinem Kontrollzentrum hinzufügen. Damit startest und stoppst du Aufnahmen direkt aus jeder App.','Nicht hinzufügen','Kachel hinzufügen']};
 function showSys(m){SYS=m;const t=SYSTXT[m];$('sysT').textContent=t[0];$('sysX').textContent=t[1];$('sysN').textContent=t[2];$('sysY').textContent=t[3];$('scrim').hidden=false;$('sysw').hidden=false}
 window.onBack=()=>{if(!$('scrim').hidden){closeAll();return true}return false};
 
 const seg=(act,vals,cur,fmt,dis)=>`<div class="seg" role="group">${vals.map(v=>{const on=String(v)===String(cur);return `<button data-act="${act}" data-v="${v}" class="${on?'on':''}" aria-pressed="${on}"${dis?' disabled':''}>${fmt?fmt(v):v}</button>`}).join('')}</div>`;
-function setHtml(){const busy=ST.rec!=='idle';return `<h3>Einstellungen</h3>
-  <div class="srow"><span class="lbl">Qualität</span>${seg('q',[128,192,320],CFG.kbps,v=>v+' kbps',busy)}<p class="cap">${{128:'Gut für Sprache und Hörspiele',192:'Gute Musikqualität',320:'Beste Qualität'}[CFG.kbps]} · etwa ${de(CFG.kbps*125*60/1e6)} MB pro Minute${busy?'<br>Während der Aufnahme nicht änderbar.':''}</p></div>
+const sw=(act,on,lbl,dis)=>`<button class="sw${on?' on':''}" role="switch" aria-checked="${on}" data-act="${act}" aria-label="${lbl}"${dis?' disabled':''}><i></i></button>`;
+function setHtml(){const busy=ST.rec!=='idle',lock=busy?'<br>Während der Aufnahme nicht änderbar.':'';return `<h3>Einstellungen</h3>
+  <p class="sec">Ton</p>
+  <div class="srow"><span class="lbl">Tonqualität</span>${seg('q',[128,192,320],CFG.kbps,v=>v+' kbps',busy)}<p class="cap">${{128:'Gut für Sprache und Hörspiele',192:'Gute Musikqualität',320:'Beste Qualität'}[CFG.kbps]}. Gilt für MP3 und den Ton im Video.${lock}</p></div>
   <div class="srow"><span class="lbl">Kanäle</span>${seg('ch',['Stereo','Mono'],CFG.ch,null,busy)}</div>
-  <div class="srow"><div class="sr"><div><span class="lbl">Erst bei Ton starten</span><p class="cap">Die Aufnahme wartet, bis wirklich Ton kommt. So landet keine Stille vom Video-Öffnen am Anfang der MP3.</p></div><button class="sw${CFG.waitStart?' on':''}" role="switch" aria-checked="${CFG.waitStart}" data-act="ws" aria-label="Erst bei Ton starten"${busy?' disabled':''}><i></i></button></div></div>
-  <div class="srow"><div class="sr"><div><span class="lbl">Bei Stille automatisch stoppen</span><p class="cap">Praktisch, wenn das Video zu Ende ist. Die Stille am Schluss wird abgeschnitten.</p></div><button class="sw${CFG.auto?' on':''}" role="switch" aria-checked="${CFG.auto}" data-act="auto" aria-label="Bei Stille automatisch stoppen"><i></i></button></div>${CFG.auto?seg('as',[5,10,30],CFG.autoSec,v=>v+' s'):''}</div>
+  <p class="sec">Video</p>
+  <div class="srow"><span class="lbl">Videoqualität</span>${seg('vq',['hd','fhd'],CFG.vq,v=>({hd:'HD (720p)',fhd:'Full HD (1080p)'})[v],busy)}<p class="cap">Etwa ${CFG.vq==='fhd'?'60':'30'} MB pro Minute.${lock}</p></div>
+  <div class="srow"><span class="lbl">Bildformat</span>${seg('or',['land','port'],CFG.orient,v=>ORI[v],busy)}<p class="cap">Querformat für Videos im Vollbild, Hochformat für Shorts und Reels.</p></div>
+  <p class="sec">Start und Stopp</p>
+  <div class="srow"><div class="sr"><div><span class="lbl">Erst bei Ton starten</span><p class="cap">Die Aufnahme wartet, bis wirklich Ton kommt. So landet nichts vom Video-Öffnen am Anfang.</p></div>${sw('ws',CFG.waitStart,'Erst bei Ton starten',busy)}</div></div>
+  <div class="srow"><div class="sr"><div><span class="lbl">Bei Stille automatisch stoppen</span><p class="cap">Praktisch, wenn das Video zu Ende ist. Die Stille am Schluss wird abgeschnitten.</p></div>${sw('auto',CFG.auto,'Bei Stille automatisch stoppen')}</div>${CFG.auto?seg('as',[5,10,30],CFG.autoSec,v=>v+' s'):''}</div>
+  <p class="sec">Allgemein</p>
   <div class="srow"><span class="lbl">Design</span>${seg('tm',['auto','light','dark'],THEME,v=>({auto:'Automatisch',light:'<svg><use href="#i-sun"/></svg>Hell',dark:'<svg><use href="#i-moon"/></svg>Dunkel'})[v])}<p class="cap">${THEME==='auto'?'Folgt der Einstellung des Handys.':'Auch oben mit Sonne und Mond umschaltbar.'}</p></div>
-  <div class="srow"><span class="lbl">Speicherort</span><p class="val">Musik › MP3-Aufnahmen</p></div>
-  <div class="srow info"><p>Aufgenommen wird nur der Medienton, also Videos, Musik und Spiele. Benachrichtigungen, Klingeltöne und das Mikrofon bleiben außen vor.</p><p>Manche Apps sperren die Aufnahme (z. B. Netflix). Dann bleibt der Pegel bei null und die App zeigt einen Hinweis. Oft hilft es, das Video stattdessen im Browser abzuspielen.</p>${B.native?`<p>Version ${esc((()=>{try{return App.version()}catch(e){return''}})())}</p>`:''}</div>
+  <div class="srow"><span class="lbl">Speicherort</span><p class="val">Ton: Musik › MP3-Aufnahmen<br>Video: Filme › Video-Aufnahmen</p></div>
+  <div class="srow info"><p>Aufgenommen wird nur der Medienton, also Videos, Musik und Spiele. Benachrichtigungen, Klingeltöne und das Mikrofon bleiben außen vor.</p><p>Manche Apps sperren die Aufnahme (z. B. Netflix). Dann bleibt der Pegel bei null und das Bild schwarz. Oft hilft es, das Video im Browser abzuspielen.</p>${B.native?`<p>Version ${esc((()=>{try{return App.version()}catch(e){return''}})())}</p>`:''}</div>
   <button class="btn wide" data-act="close">Fertig</button>`}
 const explainHtml=`<h3>Bevor es losgeht</h3><p>Android stellt dir gleich ein paar kurze Fragen:</p>
   <div class="step"><b>„Audio aufnehmen?“</b><span>Nur beim ersten Mal. „Bei Nutzung der App“ wählen. Android verlangt das für den Innenton. Das Mikrofon benutzt die App trotzdem nie.</span></div>
   <div class="step"><b>„Im Hintergrund weiterlaufen lassen?“</b><span>Nur beim ersten Mal. „Zulassen“ tippen, damit der Akkusparer die Aufnahme nicht beendet, während du im Video bist.</span></div>
   <div class="step"><b>„Aufnahme starten?“</b><span>Bei jeder Aufnahme. „Starten“ tippen, dann hört die App mit, was auf dem Handy abgespielt wird.</span></div>
   <button class="btn pri wide" data-act="explained">Verstanden</button>`;
+const explainVidHtml=()=>`<h3>Video aufnehmen</h3><p>So wird das Video am schönsten:</p>
+  <div class="step"><b>„Einzelne App“ wählen</b><span>Android fragt, was aufgenommen wird. Mit „Einzelne App“ und dann deiner Video-App ist nur das Video zu sehen, ohne Benachrichtigungen. „Gesamter Bildschirm“ nimmt alles auf.</span></div>
+  <div class="step"><b>Bildformat passt zum Video</b><span>Eingestellt ist ${ORI[CFG.orient]}${CFG.orient==='land'?', passend für Videos im Vollbild':''}. Für Shorts und Reels in den Einstellungen auf Hochformat stellen.</span></div>
+  <div class="step"><b>„Nicht stören“ einschalten</b><span>Nimmst du den ganzen Bildschirm auf, landen sonst eintreffende Benachrichtigungen im Video.</span></div>
+  <button class="btn pri wide" data-act="explainedv">Verstanden</button>`;
 
 /* ===== Aktionen ===== */
-function begin(){if(ST.play&&ST.play.playing)B.play(ST.play.id);if(store.get('mp3-erklaert','')!=='1')openSheet(explainHtml);else B.start()}
-function saveCfg(){B.setSettings(CFG);renderRec();openSheet(setHtml())}
+function begin(){if(ST.play&&ST.play.playing)B.play(ST.play.id);
+  if(isVid(CFG)&&store.get('mp3-erklaert-video','')!=='1')openSheet(explainVidHtml());
+  else if(store.get('mp3-erklaert','')!=='1')openSheet(explainHtml);else B.start()}
+function saveCfg(sheet){B.setSettings(CFG);renderRec();if(sheet)openSheet(setHtml())}
 function rename(x){if(!x)return;const v=$('rn').value.replace(/[\\/:*?"<>|]/g,'').trim().slice(0,80);if(!v){toast('Bitte einen Namen eingeben');return}
   const r=B.rename(x.id,v);if(r&&r.ok){closeAll();loadList();toast('Umbenannt')}else toast((r&&r.err)||'Umbenennen hat nicht geklappt')}
 function commitDel(id){HIDE.delete(id);if(!B.del(id))toast('Löschen hat nicht geklappt');loadList()}
 function softDelete(x){const id=x.id;if(ST.play&&ST.play.id===id&&ST.play.playing)B.play(id);
   HIDE.set(id,setTimeout(()=>commitDel(id),5000));renderList();
-  toast('Aufnahme gelöscht',{label:'Rückgängig',fn:()=>{clearTimeout(HIDE.get(id));HIDE.delete(id);renderList()}})}
+  toast(x.type==='v'?'Video gelöscht':'Aufnahme gelöscht',{label:'Rückgängig',fn:()=>{clearTimeout(HIDE.get(id));HIDE.delete(id);renderList()}})}
 function flushDel(){for(const [id,tm] of [...HIDE]){clearTimeout(tm);commitDel(id)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flushDel();else if(B.native){loadList();renderRec()}});
 
@@ -429,32 +476,36 @@ document.addEventListener('click',e=>{
   switch(a){
     case 'rec':ST.rec==='idle'?begin():B.stop();break;
     case 'tile':ST.rec==='idle'?begin():B.stop();break;
-    case 'pause':B.pause();break;
+    case 'pause':if(ST.rec==='wait')B.now();else B.pause();break;
     case 'stop':B.stop();break;
     case 'discard':ask('Aufnahme verwerfen?','Das bisher Aufgenommene wird nicht gespeichert.','Verwerfen',()=>B.discard());break;
     case 'explained':store.set('mp3-erklaert','1');closeAll();B.start();break;
+    case 'explainedv':store.set('mp3-erklaert-video','1');closeAll();begin();break;
     case 'sysyes':closeAll();if(SYS==='tile')D.tileGo();else D.go();break;
     case 'close':closeAll();break;
     case 'dok':{const f=ASK;closeAll();if(f)f()}break;
     case 'settings':openSheet(setHtml());break;
+    case 'mode':CFG.mode=b.dataset.v;saveCfg(false);break;
     case 'theme':setTheme(isDark()?'light':'dark');break;
     case 'tm':setTheme(b.dataset.v);openSheet(setHtml());break;
-    case 'q':CFG.kbps=+b.dataset.v;saveCfg();break;
-    case 'ch':CFG.ch=b.dataset.v;saveCfg();break;
-    case 'ws':CFG.waitStart=!CFG.waitStart;saveCfg();break;
-    case 'auto':CFG.auto=!CFG.auto;saveCfg();break;
-    case 'as':CFG.autoSec=+b.dataset.v;saveCfg();break;
+    case 'q':CFG.kbps=+b.dataset.v;saveCfg(true);break;
+    case 'ch':CFG.ch=b.dataset.v;saveCfg(true);break;
+    case 'vq':CFG.vq=b.dataset.v;saveCfg(true);break;
+    case 'or':CFG.orient=b.dataset.v;saveCfg(true);break;
+    case 'ws':CFG.waitStart=!CFG.waitStart;saveCfg(true);break;
+    case 'auto':CFG.auto=!CFG.auto;saveCfg(true);break;
+    case 'as':CFG.autoSec=+b.dataset.v;saveCfg(true);break;
     case 'silence':{const on=D.silence();b.textContent=on?'Ton wieder simulieren':'Stille simulieren';toast(on?'Vorschau: Ab jetzt kommt kein Ton an':'Vorschau: Ton kommt wieder an')}break;
     case 'play':if(ST.rec!=='idle'){toast('Während der Aufnahme kann nichts abgespielt werden');break}B.play(id);break;
     case 'seek':if(x){const r=b.getBoundingClientRect();B.seek(id,Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*x.dur)}break;
-    case 'more':if(!x)break;openSheet(`<h3 class="one">${esc(x.name)}</h3><p class="cap">${dShort(x.date)} · ${hms(x.dur)} · ${mbStr(x.size||0)} · ${x.kbps} kbps</p>
+    case 'more':if(!x)break;openSheet(`<h3 class="one">${esc(x.name)}</h3><p class="cap">${x.type==='v'?esc(x.res||'Video')+' · ':''}${meta(x)}${x.type==='v'?'':' · '+x.kbps+' kbps'}</p>
       <div class="acts"><button data-act="share" data-id="${id}"><svg class="ic"><use href="#i-share"/></svg>Teilen</button><button data-act="rename" data-id="${id}"><svg class="ic"><use href="#i-edit"/></svg>Umbenennen</button><button data-act="openw" data-id="${id}"><svg class="ic"><use href="#i-open"/></svg>Mit anderer App öffnen</button><button class="dan" data-act="del" data-id="${id}"><svg class="ic"><use href="#i-del"/></svg>Löschen</button></div>`);break;
     case 'share':closeAll();B.share(id);break;
     case 'openw':closeAll();B.openWith(id);break;
-    case 'rename':if(!x)break;openSheet(`<h3>Umbenennen</h3><label class="lbl" for="rn">Name</label><input id="rn" maxlength="80" autocomplete="off" value="${esc(x.name)}"><p class="cap">Wird als Name.mp3 gespeichert.</p><div class="btns"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="rnok" data-id="${id}">Speichern</button></div>`);
+    case 'rename':if(!x)break;openSheet(`<h3>Umbenennen</h3><label class="lbl" for="rn">Name</label><input id="rn" maxlength="80" autocomplete="off" value="${esc(x.name)}"><p class="cap">Wird als Name.${x.type==='v'?'mp4':'mp3'} gespeichert.</p><div class="btns"><button class="btn" data-act="close">Abbrechen</button><button class="btn pri" data-act="rnok" data-id="${id}">Speichern</button></div>`);
       {const i=$('rn');i.focus();i.select()}break;
     case 'rnok':rename(x);break;
-    case 'del':if(!x)break;ask(`„${x.name}“ löschen?`,'Die MP3-Datei wird aus Musik › MP3-Aufnahmen entfernt.','Löschen',()=>softDelete(x));break;
+    case 'del':if(!x)break;ask(`„${x.name}“ löschen?`,x.type==='v'?'Das Video wird aus Filme › Video-Aufnahmen entfernt.':'Die MP3-Datei wird aus Musik › MP3-Aufnahmen entfernt.','Löschen',()=>softDelete(x));break;
     case 'addtile':if(B.tileAdded())toast('Die Kachel ist schon im Kontrollzentrum');else B.addTile();break;
   }
 });
@@ -487,11 +538,12 @@ function apply(p){
   if(p.rec==='rec'||p.rec==='pau'){$('time').textContent=hms(p.el,true);$('sz').textContent=mbStr(p.bytes)}
   $('mL').style.width=(100-pL*100)+'%';$('mR').style.width=(100-pR*100)+'%';
   let w=null;
-  if(p.rec==='wait'&&p.waitT>30)w=['Noch kein Ton','Läuft das Video schon? Manche Apps sperren die Aufnahme (z. B. Netflix). Dann hilft es oft, das Video im Browser abzuspielen.'];
+  if(p.rec==='wait'&&p.waitT>30)w=['Noch kein Ton','Läuft das Video schon? Manche Apps sperren die Aufnahme (z. B. Netflix), dann hilft oft der Browser. Ohne Ton geht es mit „Sofort“ los.'];
   else if(p.rec==='rec'&&!CFG.auto&&p.quiet>=15)w=['Gerade kein Ton','Ist das Video pausiert? Die Aufnahme läuft weiter, bis du sie stoppst.'];
   $('warn').hidden=!w;if(w){$('wT').textContent=w[0];$('wX').textContent=w[1]}
+  const v=isVid(CFG);
   $('tileS').textContent=p.rec==='idle'?'Aus':p.rec==='wait'?'Wartet auf Ton':(p.rec==='pau'?'Pause ':'')+hms(p.el,true);
-  $('nT').textContent=p.rec==='idle'?'Erscheint, sobald die Aufnahme läuft':p.rec==='wait'?'Wartet auf Ton · starte jetzt dein Video':`${p.rec==='pau'?'Pausiert':'Aufnahme läuft'} · ${hms(p.el,true)} · ${p.kbps} kbps`;
+  $('nT').textContent=p.rec==='idle'?'Erscheint, sobald die Aufnahme läuft':p.rec==='wait'?'Wartet auf Ton · starte jetzt dein Video':`${p.rec==='pau'?'Pausiert':v?'Video läuft':'Aufnahme läuft'} · ${hms(p.el,true)} · ${v?RES[CFG.vq]:p.kbps+' kbps'}`;
   const k=p.play?`${p.play.id}:${p.play.playing}`:'';if(k!==playKey){playKey=k;renderList()}else if(p.play)updProg(p.play);
 }
 function tick(t){

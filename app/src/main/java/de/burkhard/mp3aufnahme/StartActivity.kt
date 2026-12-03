@@ -69,7 +69,10 @@ class StartActivity : Activity() {
         // 3. Aufnahme-Freigabe
         stage = 3
         val mpm = getSystemService(MediaProjectionManager::class.java)
-        val i = if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        // Bei Video darf man „Einzelne App“ wählen, bei reinem Ton wird gleich alles freigegeben
+        val i = if (Build.VERSION.SDK_INT >= 34) mpm.createScreenCaptureIntent(
+                if (Prefs.mode(this) == "audio") MediaProjectionConfig.createConfigForDefaultDisplay()
+                else MediaProjectionConfig.createConfigForUserChoice())
             else mpm.createScreenCaptureIntent()
         try {
             startActivityForResult(i, 3)

@@ -55,6 +55,7 @@ class RecService : Service() {
                 "stop" -> Rec.stopReq = if (Rec.state == "wait") "cancel" else "stop"
                 "cancel" -> Rec.stopReq = "cancel"
                 "discard" -> Rec.stopReq = "discard"
+                "now" -> if (Rec.state == "wait") Rec.forceStart = true
             }
             inst?.refreshSoon()
             updateTile(c)
@@ -68,6 +69,7 @@ class RecService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var projection: MediaProjection? = null
     private var record: AudioRecord? = null
+    private var video: VideoRec? = null
     private var wake: PowerManager.WakeLock? = null
     private var lastState = ""
     private val ticker = object : Runnable {
@@ -111,8 +113,12 @@ class RecService : Service() {
         if (running) return
         createChannel()
         Rec.stopReq = null
+        Rec.forceStart = false
         Rec.frames = 0; Rec.bytes = 0; Rec.quietSec = 0.0; Rec.waitSec = 0.0
         Rec.kbps = Prefs.kbps(this)
+        val mode = Prefs.mode(this)
+        Rec.video = mode != "audio"
+        Rec.label = if (Rec.video) "Video " + (if (Prefs.fullHd(this)) "Full HD" else "HD") else "${Rec.kbps} kbps"
         Rec.state = if (Prefs.waitStart(this)) "wait" else "rec"
 
         // 1. Vordergrund-Dienst (muss vor der Freigabe passieren)
@@ -170,6 +176,18 @@ class RecService : Service() {
         }
         record = ar
 
+        // 4. Bei Video: Bildschirm-Encoder vorbereiten
+        if (Rec.video) {
+            val v = VideoRec(this, mp, mode == "av", Rec.kbps, Prefs.fullHd(this), Prefs.landscape(this), Prefs.mono(this))
+            if (!v.prepare()) {
+                try { ar.stop() } catch (_: Exception) {}
+                ar.release(); record = null
+                fail("Video-Aufnahme wird von diesem Gerät nicht unterstützt.")
+                return
+            }
+            video = v
+        }
+
         wake = (getSystemService(Context.POWER_SERVICE) as PowerManager)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mp3aufnahme:aufnahme").also {
                 try { it.acquire(8 * 60 * 60 * 1000L) } catch (_: Exception) {}
@@ -199,6 +217,9 @@ class RecService : Service() {
         val preroll = ArrayDeque<ShortArray>()
         val kbps = Rec.kbps
         val mono = Prefs.mono(this)
+        val vid = video
+        var prevState = Rec.state
+        var lastSoundFrames = 0L
         var auto = Prefs.auto(this)
         var autoSec = Prefs.autoSec(this)
         var enc = 0L
@@ -209,13 +230,23 @@ class RecService : Service() {
         var loops = 0
         var reason = "error"
 
+        var vidOpen = false
         fun openOut(): Boolean {
+            if (vid != null) {
+                if (!vidOpen) vidOpen = vid.begin()
+                return vidOpen
+            }
             if (file != null) return true
             file = Output.create(this) ?: return false
             enc = Mp3.open(Rec.SR, 2, kbps, mono)
             return enc != 0L
         }
         fun put(b: ShortArray, fr: Int) {
+            if (vid != null) {
+                if (vid.withAudio) vid.audio(b, fr * 2)
+                Rec.bytes = vid.bytes
+                return
+            }
             val n = Mp3.encode(enc, b, fr, out)
             if (n > 0) { file!!.write(out, n); Rec.bytes = file!!.bytes }
         }
@@ -242,18 +273,26 @@ class RecService : Service() {
                 val loud = max(pl, pr) > THRESH
 
                 if (++loops % 50 == 0) { auto = Prefs.auto(this); autoSec = Prefs.autoSec(this) }
+                if (vid != null) {
+                    val st = Rec.state
+                    if (prevState == "rec" && st == "pau") vid.pause()
+                    if (prevState == "pau" && st == "rec") vid.resume()
+                    prevState = st
+                    if (st == "rec" || st == "pau") Rec.bytes = vid.bytes
+                }
 
                 when (Rec.state) {
                     "wait" -> {
-                        if (loud) {
+                        if (loud || Rec.forceStart) {
+                            Rec.forceStart = false
                             if (!openOut()) { reason = "nofile"; break }
-                            for (b in preroll) put(b, b.size / 2)
+                            if (vid == null) for (b in preroll) put(b, b.size / 2)
                             preroll.clear()
                             put(buf, fr)
                             Rec.frames = fr.toLong()
-                            Rec.state = "rec"
-                            lastSoundBytes = file!!.bytes; quietFrames = 0
-                            Rec.msg("Ton erkannt, die Aufnahme läuft")
+                            Rec.state = "rec"; prevState = "rec"
+                            lastSoundBytes = file?.bytes ?: 0L; lastSoundFrames = Rec.frames; quietFrames = 0
+                            Rec.msg(if (loud) "Ton erkannt, die Aufnahme läuft" else "Aufnahme läuft")
                         } else {
                             preroll.addLast(buf.copyOf(n))
                             if (preroll.size > 10) preroll.removeFirst()
@@ -265,7 +304,7 @@ class RecService : Service() {
                         if (!openOut()) { reason = "nofile"; break }
                         put(buf, fr)
                         Rec.frames += fr
-                        if (loud) { quietFrames = 0; lastSoundBytes = file!!.bytes } else quietFrames += fr
+                        if (loud) { quietFrames = 0; lastSoundBytes = file?.bytes ?: 0L; lastSoundFrames = Rec.frames } else quietFrames += fr
                         Rec.quietSec = quietFrames / Rec.SR.toDouble()
                         if (auto && quietFrames >= autoSec.toLong() * Rec.SR) { reason = "auto"; break }
                     }
@@ -284,7 +323,31 @@ class RecService : Service() {
         val keep = reason == "stop" || reason == "auto" || reason == "projection" || reason == "error"
         var durSec = Rec.elapsed()
         if (reason == "auto") durSec = (Rec.frames - quietFrames) / Rec.SR.toDouble() + min(1.0, quietFrames / Rec.SR.toDouble())
-        if (f != null) {
+        if (vid != null) {
+            if (vidOpen && keep && durSec >= 1.0) {
+                val trim = if (reason == "auto") (lastSoundFrames * 1_000_000L / Rec.SR) + 1_000_000L else null
+                val ms = vid.finish(trim)
+                if (ms >= 0) {
+                    Rec.ver++
+                    Rec.msg(when (reason) {
+                        "auto" -> "Nach $autoSec s Stille gestoppt, Video gespeichert"
+                        "projection" -> "Android hat die Aufnahme beendet. Das Video ist gespeichert."
+                        "error" -> "Die Aufnahme wurde unterbrochen. Das Video ist gespeichert."
+                        else -> "Video gespeichert in Filme › Video-Aufnahmen"
+                    })
+                } else Rec.msg("Das Video konnte nicht gespeichert werden.")
+            } else {
+                vid.discard()
+                Rec.msg(when (reason) {
+                    "discard" -> "Aufnahme verworfen"
+                    "cancel" -> "Abgebrochen, nichts gespeichert"
+                    "nofile" -> "Die Datei konnte nicht angelegt werden."
+                    "error" -> "Die Aufnahme wurde unterbrochen."
+                    else -> if (vidOpen) "Zu kurz, nichts gespeichert" else "Abgebrochen, nichts gespeichert"
+                })
+            }
+            video = null
+        } else if (f != null) {
             if (keep && durSec >= 1.0) {
                 if (reason == "auto") {
                     f.truncate(min(f.bytes, lastSoundBytes + kbps * 125L))
@@ -376,8 +439,8 @@ class RecService : Service() {
 
     private fun buildNotif(): Notification {
         val st = Rec.state
-        val title = when (st) { "wait" -> "Wartet auf Ton"; "pau" -> "Pausiert"; else -> "Aufnahme läuft" }
-        val text = if (st == "wait") "Starte jetzt dein Video" else "${hms(Rec.elapsed())} · ${Rec.kbps} kbps"
+        val title = when (st) { "wait" -> "Wartet auf Ton"; "pau" -> "Pausiert"; else -> if (Rec.video) "Video läuft" else "Aufnahme läuft" }
+        val text = if (st == "wait") "Starte jetzt dein Video" else "${hms(Rec.elapsed())} · ${Rec.label}"
         val open = PendingIntent.getActivity(
             this, 1, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT

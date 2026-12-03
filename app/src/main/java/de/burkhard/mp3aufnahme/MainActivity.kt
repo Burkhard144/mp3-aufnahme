@@ -79,16 +79,23 @@ class MainActivity : Activity() {
     }
 
     fun share(id: Long) {
-        val i = Intent(Intent.ACTION_SEND).setType("audio/mpeg")
-            .putExtra(Intent.EXTRA_STREAM, Store.uri(id))
+        val i = Intent(Intent.ACTION_SEND).setType(Store.mimeFor(id))
+            .putExtra(Intent.EXTRA_STREAM, Store.uriFor(id))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try { startActivity(Intent.createChooser(i, "Aufnahme teilen")) } catch (_: Exception) { Rec.msg("Teilen ist gerade nicht möglich") }
     }
 
     fun openWith(id: Long) {
-        val i = Intent(Intent.ACTION_VIEW).setDataAndType(Store.uri(id), "audio/mpeg")
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(Store.uriFor(id), Store.mimeFor(id))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         try { startActivity(Intent.createChooser(i, "Öffnen mit")) } catch (_: Exception) { Rec.msg("Keine passende App gefunden") }
+    }
+
+    /** Videos spielt der Video-Player des Handys ab */
+    fun playVideo(id: Long) {
+        val i = Intent(Intent.ACTION_VIEW).setDataAndType(Store.uriFor(id), "video/mp4")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try { startActivity(i) } catch (_: Exception) { openWith(id) }
     }
 
     fun requestTile() {
@@ -149,10 +156,14 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun start() { main.post { a.startRecording() } }
     @JavascriptInterface fun pause() { RecService.control(c, "pause") }
     @JavascriptInterface fun stop() { RecService.control(c, "stop") }
+    @JavascriptInterface fun now() { RecService.control(c, "now") }
     @JavascriptInterface fun discard() { RecService.control(c, "discard") }
 
     @JavascriptInterface fun list(): String = Store.list(c)
-    @JavascriptInterface fun play(id: String) { val n = id.toLongOrNull() ?: return; main.post { Player.toggle(c, n) } }
+    @JavascriptInterface fun play(id: String) {
+        val n = id.toLongOrNull() ?: return
+        main.post { if (n < 0) { Player.release(); a.playVideo(n) } else Player.toggle(c, n) }
+    }
     @JavascriptInterface fun seek(id: String, sec: Double) { if (id.toLongOrNull() == Player.id) main.post { Player.seek(sec) } }
     @JavascriptInterface fun share(id: String) { val n = id.toLongOrNull() ?: return; main.post { a.share(n) } }
     @JavascriptInterface fun openWith(id: String) { val n = id.toLongOrNull() ?: return; main.post { a.openWith(n) } }
